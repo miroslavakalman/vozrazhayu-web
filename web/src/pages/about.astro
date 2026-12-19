@@ -1,0 +1,30 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+const steps = [
+  ['Прочитайте', 'Карточка законопроекта: что было, что станет и что это значит лично для вас.'],
+  ['Возразите', 'Присоединитесь анонимно или соберёте письмо из готовых аргументов.'],
+  ['Отправьте сами', 'Через официальные каналы. Мы не передаём письмо и не видим его.'],
+  ['Увидьте ответ', 'Ответ, отписка или молчание ведомства попадают в публичный реестр.'],
+];
+---
+<BaseLayout title="Как это работает">
+  <div class="container">
+    <h1>Мы переводим законы на человеческий язык и помогаем <span>сказать «нет» законно</span></h1>
+    <p class="lead">Люди не понимают законы, боятся обращаться в органы власти и молчат. Ведомства принимают тишину за согласие. Мы хотим, чтобы высказать несогласие стало просто, безопасно и по правилам.</p>
+    <section class="section"><p class="kicker">Путь за четыре шага</p>
+      <div class="grid grid--3">{steps.map(([t, d], i) => <div class="card"><div class="n">{i + 1}</div><h3>{t}</h3><p>{d}</p></div>)}</div></section>
+    <section class="section" id="store"><p class="kicker">Что мы храним</p><h2>Минимум данных по умолчанию</h2>
+      <div class="grid grid--3">
+        <div class="card"><h3>Остаётся в вашем браузере</h3><p>Выбранные аргументы, текст письма, подпись.</p></div>
+        <div class="card"><h3>Мы не собираем</h3><p>Регистрацию и пароли, тексты обращений, переписку с ведомствами.</p></div>
+        <div class="card"><h3>Только по желанию</h3><p>Email для напоминания об ответе, с отдельным согласием.</p></div>
+      </div></section>
+    <section class="section"><p class="kicker">Честно о границах</p><h2>Чего мы не обещаем</h2>
+      <ul class="no"><li>Что законопроект изменят.</li><li>Что мы оцениваем законопроекты: мы объясняем их содержание.</li><li>Юридических консультаций по вашему делу.</li><li>Что анонимное присоединение заставит ведомство ответить: для этого нужно письмо.</li></ul></section>
+  </div>
+</BaseLayout>
+<style>
+  h1 span { color: var(--accent-text); } .n { font-size: 48px; font-weight: 600; letter-spacing: -.05em; color: var(--accent-text); line-height: 1; margin-bottom: 12px; }
+  .no { list-style: none; padding: 0; margin: 0; background: var(--soft); border-radius: var(--r-lg); padding: var(--s-5) var(--s-6); } .no li { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 17px; } .no li:last-child { border: 0; }
+  .container { padding-bottom: 72px; }
+</style>

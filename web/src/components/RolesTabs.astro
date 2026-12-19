@@ -1,0 +1,29 @@
+---
+interface Props { roles: { role: string; changes: string; todo: string; when: string }[]; }
+const { roles } = Astro.props;
+---
+<div class="tabs" data-tabs>
+  <div class="bar" role="tablist">
+    {roles.map((r, i) => <button role="tab" aria-selected={i === 0} data-tab={i}>{r.role}</button>)}
+  </div>
+  {roles.map((r, i) => (
+    <div class="card panel" role="tabpanel" hidden={i !== 0} data-panel={i}>
+      <p><b>Что изменится:</b> {r.changes}</p><p><b>Что делать:</b> {r.todo}</p>{r.when && <p><b>К какому сроку:</b> {r.when}</p>}
+    </div>
+  ))}
+</div>
+<style>
+  .bar { display: inline-flex; gap: 4px; padding: 4px; background: var(--soft); border-radius: var(--r-pill); margin-bottom: var(--s-4); flex-wrap: wrap; }
+  .bar button { padding: 10px 18px; border-radius: var(--r-pill); font-size: 14px; font-weight: 500; color: var(--accent-text); }
+  .bar button[aria-selected='true'] { background: var(--accent); color: #fff; } .panel p { margin-bottom: var(--s-2); }
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-tabs]').forEach((root) => {
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[data-tab]');
+    const panels = root.querySelectorAll<HTMLElement>('[data-panel]');
+    tabs.forEach((tab) => tab.addEventListener('click', () => {
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      panels.forEach((p) => (p.hidden = p.dataset.panel !== tab.dataset.tab));
+    }));
+  });
+</script>

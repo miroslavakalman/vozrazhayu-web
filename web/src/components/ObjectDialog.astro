@@ -1,0 +1,46 @@
+---
+// "How do you want to object?" as a native <dialog>. Open it from any button with the attribute data-open-dialog.
+interface Props { slug: string; letterHref: string; apiUrl?: string; }
+const { slug, letterHref, apiUrl = import.meta.env.PUBLIC_API_URL ?? '' } = Astro.props;
+---
+<dialog id="object-dialog" aria-labelledby="od-title" data-slug={slug} data-api={apiUrl}>
+  <form method="dialog" class="close"><button aria-label="Закрыть">×</button></form>
+  <div data-step="choose">
+    <h2 id="od-title">Как хотите возразить?</h2>
+    <a class="btn big" href={letterHref}>Составить письмо · 2 минуты</a>
+    {apiUrl && <button class="btn btn--ghost big" data-join>Просто присоединиться</button>}
+    <p class="note">Без регистрации и имени, текст остаётся в вашем браузере. Присоединение — сигнал в счётчике, а не обращение: чтобы адресат ответил, нужно письмо.</p>
+  </div>
+  <div data-step="joined" hidden>
+    <h2>Вы присоединились</h2>
+    <p>Спасибо, ваш голос в счётчике. Чтобы возражение дошло до адресата, составьте письмо.</p>
+    <a class="btn big" href={letterHref}>Составить письмо</a>
+  </div>
+  <p class="note err" data-error hidden></p>
+</dialog>
+<style>
+  dialog { border: 0; border-radius: var(--r-lg); padding: 28px; width: min(520px, calc(100% - 32px)); background: var(--surface); color: var(--ink); }
+  dialog::backdrop { background: rgba(14, 21, 48, .55); }
+  .close { position: absolute; top: 12px; right: 12px; } .close button { width: 44px; height: 44px; border-radius: 50%; font-size: 22px; color: var(--muted); }
+  h2 { font-size: 26px; margin-bottom: var(--s-5); } .big { display: block; width: 100%; margin-bottom: var(--s-3); } .err { color: var(--warn); }
+</style>
+<script>
+  const dlg = document.querySelector<HTMLDialogElement>('#object-dialog');
+  if (dlg) {
+    document.querySelectorAll('[data-open-dialog]').forEach((b) => b.addEventListener('click', () => dlg.showModal()));
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.querySelector('[data-join]')?.addEventListener('click', async () => {
+      const err = dlg.querySelector<HTMLElement>('[data-error]')!;
+      err.hidden = true;
+      try {
+        const res = await fetch(`${dlg.dataset.api}/acts/${dlg.dataset.slug}/join/`, { method: 'POST' });
+        if (res.status === 429) throw new Error('Слишком много попыток с вашего адреса, попробуйте позже.');
+        if (!res.ok) throw new Error('Не получилось присоединиться. Составьте письмо или попробуйте позже.');
+        const { join_count } = await res.json();
+        document.querySelectorAll('[data-join-count]').forEach((el) => (el.textContent = String(join_count)));
+        dlg.querySelector<HTMLElement>('[data-step=choose]')!.hidden = true;
+        dlg.querySelector<HTMLElement>('[data-step=joined]')!.hidden = false;
+      } catch (e) { err.textContent = (e as Error).message; err.hidden = false; }
+    });
+  }
+</script>

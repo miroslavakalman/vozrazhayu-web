@@ -1,0 +1,11 @@
+---
+interface Props { pairs: { before: string; after: string; where: string }[]; }
+const { pairs } = Astro.props;
+---
+{pairs.map((p) => (
+  <div class="grid grid--2 pair">
+    <div class="card"><h3>Было</h3><p>{p.before}</p></div>
+    <div class="card card--accent"><h3>Станет</h3><p>{p.after}</p>{p.where && <p class="note where">{p.where}</p>}</div>
+  </div>
+))}
+<style>.pair { margin-bottom: var(--s-3); } .where { color: #d6e0ff; }</style>

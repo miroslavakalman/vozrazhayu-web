@@ -1,0 +1,16 @@
+{
+  "demo": false,
+  "generated_on": "2026-12-18",
+  "min_total": 10,
+  "agencies": [
+    {
+      "agency": "Wishes to remain anonymous",
+      "slug": "answer_one_answer_9008988791414732",
+      "positive": 0,
+      "negative": 0,
+      "total": 0,
+      "positive_share": 0,
+      "few_data": true
+    }
+  ]
+}

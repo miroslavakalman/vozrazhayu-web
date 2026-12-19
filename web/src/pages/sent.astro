@@ -1,0 +1,39 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout title="Вы возразили">
+  <div class="container narrow">
+    <h1>Вы возразили. Теперь ждём ответ</h1>
+    <p class="lead">Вы сделали то, что многие откладывают. Дальше подскажем, чего ждать.</p>
+    <div class="card dark">
+      <p class="kicker">Ответ ожидается не позже</p>
+      <p class="date" id="deadline">—</p>
+      <p class="note">Письмо регистрируют в течение 3 дней, затем адресат отвечает в срок до 30 дней (закон № 59-ФЗ). Считаем от даты отправки. Сроки подтверждает юрист.</p>
+      <label class="note" for="sent-date">Дата отправки</label>
+      <input id="sent-date" type="date" class="field" />
+    </div>
+    <ol class="card steps"><li><b>Письмо отправлено</b><span id="d0"></span></li><li><b>Письмо зарегистрировано</b><span id="d1"></span></li><li><b>Ответ адресата</b><span id="d2"></span></li></ol>
+    <p><a class="btn" href="/">Следующий акт →</a> <a class="btn btn--ghost" href="/registry">Реестр</a></p>
+  </div>
+</BaseLayout>
+<style>
+  .narrow { max-width: 720px; padding-bottom: 72px; } .dark { background: var(--ink); color: #fff; border: 0; margin-bottom: 16px; } .dark .kicker, .dark .note { color: #b9c0d9; }
+  .date { font-size: clamp(36px, 8vw, 56px); font-weight: 600; letter-spacing: -.045em; line-height: 1.05; margin: 0 0 12px; }
+  .steps { list-style: none; margin: 0 0 24px; display: grid; gap: 14px; } .steps li b { display: block; } .steps span { color: var(--muted); font-size: 14px; }
+</style>
+<script>
+  const input = document.querySelector<HTMLInputElement>('#sent-date')!;
+  const fmt = (d: Date) => d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  const add = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  function update() {
+    const base = new Date(input.value + 'T12:00:00');
+    if (isNaN(base.getTime())) return;
+    document.querySelector('#deadline')!.textContent = fmt(add(base, 33));
+    document.querySelector('#d0')!.textContent = fmt(base);
+    document.querySelector('#d1')!.textContent = 'до ' + fmt(add(base, 3));
+    document.querySelector('#d2')!.textContent = 'не позже ' + fmt(add(base, 33));
+  }
+  input.value = new Date().toISOString().slice(0, 10);
+  input.addEventListener('input', update);
+  update();
+</script>

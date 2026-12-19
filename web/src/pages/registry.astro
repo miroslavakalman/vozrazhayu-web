@@ -1,0 +1,39 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import rating from '../data/rating.json';
+// Same shape as GET /api/v1/registry/rating/ in the backend. Replace the sample file with a real export.
+const rows = [...rating.agencies].sort((a, b) => Number(a.few_data) - Number(b.few_data) || b.positive_share - a.positive_share);
+const total = rows.reduce((s, r) => s + r.total, 0);
+---
+<BaseLayout title="Реестр">
+  <div class="container">
+    <h1>Как ведомства проходят оценку регулирующего воздействия</h1>
+    <p class="lead">Доля положительных и отрицательных заключений по проектам актов. Источник: заключения об оценке регулирующего воздействия. Выгрузка от {rating.generated_on}.</p>
+    {rating.demo && <div class="demo"><b>Макет.</b> Названия и цифры условные. Перед публикацией замените их данными из официальных заключений.</div>}
+    <p class="note">Всего заключений: <b>{total}</b></p>
+    <div class="rows">
+      {rows.map((r, i) => (
+        <div class="card row">
+          <span class="rank">{i + 1}</span>
+          <div><b>{r.agency}</b><br /><span class="note">{r.total} заключений</span>{r.few_data && <span class="few">мало данных</span>}</div>
+          <div class="bars"><div class="bar" aria-hidden="true"><i class="p" style={`flex:${r.positive}`}></i><i class="n" style={`flex:${r.negative}`}></i></div>
+            <span class="note">Положительных {r.positive} · Отрицательных {r.negative}</span></div>
+          <div class="share">{r.positive_share}%<small>положительных</small></div>
+        </div>
+      ))}
+    </div>
+    <div class="how card"><h3>Как читать рейтинг</h3>
+      <p>Показатель: доля положительных заключений от всех заключений по проектам ведомства за период. Ведомства с малой выборкой отмечены и не сравниваются напрямую.</p>
+      <p>Заключение выносит уполномоченный орган, а не «Возражаю». Отрицательное заключение говорит о недостатках обоснования проекта, а не о том, хорошая или плохая сама норма.</p></div>
+  </div>
+</BaseLayout>
+<style>
+  .container { padding-bottom: 72px; } .demo { background: #fff4e8; border: 1px solid #f3cfa8; color: #7c3a0d; border-radius: var(--r-sm); padding: 12px 16px; margin-bottom: 20px; font-size: 14px; }
+  .rows { display: grid; gap: 10px; margin: 16px 0 32px; }
+  .row { display: grid; grid-template-columns: 40px minmax(130px, 1.1fr) minmax(200px, 2fr) 96px; gap: 18px; align-items: center; padding: 18px 24px; }
+  .rank { font-size: 22px; font-weight: 600; color: var(--muted); } .few { display: inline-block; font-size: 11px; background: var(--soft); border-radius: 99px; padding: 2px 9px; margin-left: 8px; }
+  .bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 2px; margin-bottom: 8px; } .bar i { display: block; } .p { background: var(--accent); } .n { background: var(--warn); }
+  .share { text-align: right; font-size: 30px; font-weight: 600; letter-spacing: -.04em; line-height: 1; } .share small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); letter-spacing: 0; margin-top: 4px; }
+  .how p { color: var(--muted); margin-top: 12px; }
+  @media (max-width: 760px) { .row { grid-template-columns: 32px 1fr 80px; } .bars { grid-column: 1 / -1; order: 5; } }
+</style>

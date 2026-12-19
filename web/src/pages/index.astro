@@ -1,0 +1,64 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ObjectDialog from '../components/ObjectDialog.astro';
+import { SITE } from '../config';
+
+const all = (await getCollection('acts')).map((e) => e.data);
+const discussed = all.filter((a) => a.kind === 'discussed');
+const enacted = all.filter((a) => a.kind === 'enacted');
+const featured = discussed[0];
+---
+<BaseLayout title="Легальная кнопка несогласия">
+  <div class="container">
+    <section class="hero section">
+      <h1>Не согласны с законопроектом? <span>Скажите об этом легально</span></h1>
+      <p class="lead">Объясняем новые акты простым языком и помогаем выразить возражение так, чтобы его услышали.</p>
+      <a class="btn" href="#acts">Изучить акты ↓</a>
+    </section>
+
+    {all.length === 0 && <p class="note">Пока нет опубликованных карточек.</p>}
+
+    {featured && (
+      <section id="acts" class="section">
+        <p class="kicker">Обсуждается сейчас</p>
+        <div class="featured">
+          <div>
+            <span class="chip">Законопроект {featured.number}</span><span class="chip">{featured.stage_label}</span>
+            <h2>{featured.title}</h2><p>{featured.lead}</p>
+          </div>
+          <div class="cta">
+            <button class="btn btn--xl white" data-open-dialog>Возражаю →</button>
+            <a href={`/acts/${featured.slug}`}>Сначала прочитать разбор</a>
+          </div>
+        </div>
+        <ObjectDialog slug={featured.slug} letterHref={`/acts/${featured.slug}/letter`} />
+      </section>
+    )}
+
+    <section class="section">
+      <p class="kicker">Уже приняты</p><h2>Что уже действует или скоро начнёт</h2>
+      <div class="grid grid--2">
+        {enacted.map((a) => (
+          <article class="card"><span class="chip">{a.adopting_body}</span><span class="chip chip--plain">{a.stage_label}</span>
+            <h3 class="title">{a.title}</h3><p>{a.lead}</p><p><a class="more" href={`/acts/${a.slug}`}>Читать разбор →</a></p></article>
+        ))}
+      </div>
+    </section>
+
+    <section class="section tg card">
+      <div><h2>Узнавайте о новых актах первыми</h2><p>Сообщим, когда появится новый акт. Без регистрации и SMS.</p></div>
+      <a class="btn" href={SITE.telegramUrl}>Читать нас в Telegram</a>
+    </section>
+  </div>
+</BaseLayout>
+<style>
+  .hero span { color: var(--accent-text); }
+  .featured { background: var(--accent); color: #fff; border-radius: var(--r-lg); padding: clamp(24px, 5vw, 48px); display: flex; gap: 28px; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; }
+  .featured .chip { background: rgba(255,255,255,.18); color: #fff; } .featured h2 { margin: 12px 0; max-width: 20ch; } .featured p { margin: 0; max-width: 56ch; color: #e1e9ff; }
+  .cta { display: flex; flex-direction: column; gap: 12px; min-width: 260px; text-align: center; } .cta a { color: #fff; font-size: 15px; }
+  .white { background: #fff; color: var(--accent); box-shadow: 0 14px 36px rgba(0,0,0,.28); }
+  .title { font-size: 21px; line-height: 1.22; letter-spacing: -.02em; color: var(--ink); margin: 12px 0 8px; font-weight: 600; } .card p { color: var(--muted); }
+  .more { color: var(--accent-text); text-decoration: none; font-weight: 500; }
+  .tg { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; background: var(--soft); border: 0; } .tg h2 { margin-bottom: 8px; font-size: clamp(24px, 3vw, 34px); }
+</style>

@@ -1,0 +1,22 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Constructor from '../../../components/Constructor.tsx';
+
+export async function getStaticPaths() {
+  const acts = (await getCollection('acts')).filter((a) => a.data.kind === 'discussed');
+  return acts.map((a) => ({ params: { slug: a.data.slug }, props: { act: a.data } }));
+}
+const { act } = Astro.props;
+const roles = act.roles.length ? act.roles.map((r) => ({ role: r.role })) : [{ role: 'гражданин' }];
+---
+<BaseLayout title={`Возражение: ${act.title}`}>
+  <div class="container">
+    <p class="back"><a href={`/acts/${act.slug}`}>← К карточке</a></p>
+    <h1>Составьте возражение за две минуты</h1>
+    <p class="lead">Выберите, что вас не устраивает. Письмо собирается в вашем браузере: мы его не видим.</p>
+    <Constructor client:load title={act.title} number={act.number} stageLabel={act.stage_label}
+      addressee={act.destination.addressee ?? ''} roles={roles} arguments={act.arguments} sentHref="/sent" />
+  </div>
+</BaseLayout>
+<style>.back a { color: var(--muted); text-decoration: none; font-size: 14px; } .container { padding-bottom: 72px; }</style>

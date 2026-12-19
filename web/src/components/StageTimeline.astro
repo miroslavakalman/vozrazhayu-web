@@ -1,0 +1,23 @@
+---
+interface Props { step?: number; }
+const { step = 2 } = Astro.props;
+const stages = ['Внесён', '1-е чтение', 'Поправки', '2-е и 3-е чтения', 'Совет Федерации и подпись', 'Вступление в силу'];
+---
+<ol class="tl">
+  {stages.map((name, i) => (
+    <li class:list={{ done: i < step, now: i === step }} aria-current={i === step ? 'step' : undefined}>
+      <b>{name}</b>{i === step && <span>сейчас</span>}
+    </li>
+  ))}
+</ol>
+<style>
+  .tl { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); padding: 0; margin: 0; }
+  li { position: relative; padding: 30px 12px 0 0; }
+  li::before { content: ''; position: absolute; top: 7px; left: 0; right: 0; height: 2px; background: var(--line); }
+  li::after { content: ''; position: absolute; top: 0; left: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); border: 2px solid var(--line); }
+  li.done::before { background: var(--accent); } li.done::after { background: var(--accent); border-color: var(--accent); }
+  li.now::after { border-color: var(--accent); box-shadow: 0 0 0 6px var(--soft); animation: pulse 2s infinite; }
+  b { display: block; font-size: 15px; font-weight: 600; } li.now b { color: var(--accent-text); } span { font-size: 13px; color: var(--muted); }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 11px transparent; } }
+  @media (prefers-reduced-motion: reduce) { li.now::after { animation: none; } }
+</style>

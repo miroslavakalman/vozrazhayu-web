@@ -1,0 +1,28 @@
+---
+const links = [['/', 'Акты'], ['/registry', 'Реестр'], ['/about', 'Как это работает']];
+---
+<header class="container top">
+  <a class="logo" href="/"><b>Возражаю</b><i>легальная кнопка несогласия</i></a>
+  <button class="burger" aria-label="Меню" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
+  <nav id="nav" aria-label="Основное меню">{links.map(([href, label]) => <a href={href}>{label}</a>)}</nav>
+</header>
+<style>
+  .top { position: relative; display: flex; align-items: center; justify-content: space-between; padding-block: 20px; }
+  .logo { text-decoration: none; } .logo b { display: block; font-size: 22px; font-weight: 600; letter-spacing: -.02em; color: var(--accent-text); } .logo i { font-style: normal; font-size: 11px; color: var(--muted); }
+  nav { display: flex; gap: 28px; font-size: 14px; } nav a { color: var(--muted); text-decoration: none; } nav a:hover { color: var(--ink); }
+  .burger { display: none; width: 44px; height: 44px; border-radius: 50%; background: var(--soft); }
+  .burger span { display: block; width: 18px; height: 2px; background: var(--accent-text); margin: 4px auto; }
+  @media (max-width: 700px) {
+    .burger { display: block; }
+    nav { display: none; position: absolute; top: 72px; left: 16px; right: 16px; z-index: 5; flex-direction: column; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px; }
+    nav a { padding: 14px 16px; font-size: 16px; } .open nav { display: flex; }
+  }
+</style>
+<script>
+  const header = document.querySelector('header.top');
+  const burger = header?.querySelector('.burger');
+  burger?.addEventListener('click', () => {
+    const open = header!.classList.toggle('open');
+    burger.setAttribute('aria-expanded', String(open));
+  });
+</script>
