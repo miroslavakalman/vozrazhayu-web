@@ -13,10 +13,15 @@ const roles = act.roles.length ? act.roles.map((r) => ({ role: r.role })) : [{ r
 <BaseLayout title={`Возражение: ${act.title}`}>
   <div class="container">
     <p class="back"><a href={`/acts/${act.slug}`}>← К карточке</a></p>
-    <h1>Составьте возражение за две минуты</h1>
-    <p class="lead">Выберите, что вас не устраивает. Письмо собирается в вашем браузере: мы его не видим.</p>
+    <h1 class="page-title">Составьте возражение за минуту</h1>
+    <p class="lead">Выберите, что вас не устраивает, и мы соберём письмо. Всё происходит в вашем браузере: мы не видим и не храним его текст.</p>
     <Constructor client:load title={act.title} number={act.number} stageLabel={act.stage_label}
-      addressee={act.destination.addressee ?? ''} roles={roles} arguments={act.arguments} sentHref="/sent" />
+      addressee={act.destination.addressee ?? ''} slug={act.slug} roles={roles} arguments={act.arguments} sentHref="/sent" />
   </div>
 </BaseLayout>
-<style>.back a { color: var(--muted); text-decoration: none; font-size: 14px; } .container { padding-bottom: 72px; }</style>
+<style>
+  .back { margin: 4px 0 24px; }
+  .back a { color: var(--muted); text-decoration: none; font-size: 13px; }
+  .page-title { color: var(--accent); max-width: 24ch; margin-bottom: 12px; }
+  .container { padding-bottom: 24px; }
+</style>

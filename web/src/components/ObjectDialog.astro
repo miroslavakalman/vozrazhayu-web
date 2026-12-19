@@ -1,46 +1,88 @@
 ---
-// "How do you want to object?" as a native <dialog>. Open it from any button with the attribute data-open-dialog.
 interface Props { slug: string; letterHref: string; apiUrl?: string; }
 const { slug, letterHref, apiUrl = import.meta.env.PUBLIC_API_URL ?? '' } = Astro.props;
 ---
-<dialog id="object-dialog" aria-labelledby="od-title" data-slug={slug} data-api={apiUrl}>
+<dialog id={`object-dialog-${slug}`} aria-labelledby={`od-title-${slug}`} data-slug={slug} data-api={apiUrl}>
   <form method="dialog" class="close"><button aria-label="Закрыть">×</button></form>
   <div data-step="choose">
-    <h2 id="od-title">Как хотите возразить?</h2>
-    <a class="btn big" href={letterHref}>Составить письмо · 2 минуты</a>
-    {apiUrl && <button class="btn btn--ghost big" data-join>Просто присоединиться</button>}
-    <p class="note">Без регистрации и имени, текст остаётся в вашем браузере. Присоединение — сигнал в счётчике, а не обращение: чтобы адресат ответил, нужно письмо.</p>
+    <h2 id={`od-title-${slug}`}>Как вы хотите возразить?</h2>
+    <p class="intro">Выберите, сколько времени и данных готовы дать. Оба способа не требуют регистрации.</p>
+    <div class="options">
+      {apiUrl && (
+        <section class="option">
+          <span class="time">Несколько секунд</span>
+          <h3>Присоединиться</h3>
+          <p>Ваш голос появится в счётчике. Имя и контакты не нужны. Это не официальное обращение.</p>
+          <button class="btn btn--ghost" data-join>Присоединиться анонимно <span aria-hidden="true">→</span></button>
+        </section>
+      )}
+      <section class="option option--primary">
+        <span class="time">Около минуты</span>
+        <h3>Составить письмо</h3>
+        <p>Подберите аргументы, подпишите и отправьте письмо сами. Текст останется в вашем браузере.</p>
+        <a class="btn btn--white" href={letterHref}>Составить письмо <span aria-hidden="true">→</span></a>
+      </section>
+    </div>
+    <p class="note">Анонимное присоединение — это сигнал в счётчике, а не обращение: ведомство не обязано отвечать на него.</p>
   </div>
   <div data-step="joined" hidden>
     <h2>Вы присоединились</h2>
-    <p>Спасибо, ваш голос в счётчике. Чтобы возражение дошло до адресата, составьте письмо.</p>
-    <a class="btn big" href={letterHref}>Составить письмо</a>
+    <p>Спасибо, ваш голос учтён. Чтобы обратиться к адресату, составьте письмо и отправьте его сами.</p>
+    <a class="btn" href={letterHref}>Составить письмо</a>
   </div>
-  <p class="note err" data-error hidden></p>
+  <p class="note err" data-error role="alert" hidden></p>
 </dialog>
 <style>
-  dialog { border: 0; border-radius: var(--r-lg); padding: 28px; width: min(520px, calc(100% - 32px)); background: var(--surface); color: var(--ink); }
-  dialog::backdrop { background: rgba(14, 21, 48, .55); }
-  .close { position: absolute; top: 12px; right: 12px; } .close button { width: 44px; height: 44px; border-radius: 50%; font-size: 22px; color: var(--muted); }
-  h2 { font-size: 26px; margin-bottom: var(--s-5); } .big { display: block; width: 100%; margin-bottom: var(--s-3); } .err { color: var(--warn); }
+  dialog { position: fixed; border: 0; border-radius: var(--r-lg); padding: 32px; width: min(760px, calc(100% - 32px)); max-width: none; background: var(--surface); color: var(--ink); box-shadow: 0 24px 80px rgba(14, 21, 48, .24); }
+  dialog::backdrop { background: rgba(14, 21, 48, .52); }
+  .close { position: absolute; top: 10px; right: 10px; }
+  .close button { width: 44px; height: 44px; border-radius: 50%; font-size: 24px; color: var(--muted); }
+  h2 { font-size: clamp(26px, 4vw, 38px); margin: 0 0 8px; }
+  .intro { margin: 0 0 22px; color: var(--muted); }
+  .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .option { display: flex; flex-direction: column; align-items: flex-start; background: var(--soft); border-radius: var(--r-md); padding: 24px; }
+  .option .time { color: var(--muted); font-size: 13px; }
+  .option h3 { margin: 6px 0 8px; font-size: 22px; font-weight: 500; }
+  .option p { margin: 0 0 18px; font-size: 14px; }
+  .option .btn { margin-top: auto; }
+  .option--primary { background: var(--accent); color: #fff; }
+  .option--primary .time { color: #dce5ff; }
+  .option--primary p { color: #e4eaff; }
+  .note { margin-bottom: 0; }
+  .err { color: var(--warn); }
+  @media (max-width: 560px) {
+    dialog { padding: 26px 20px 20px; }
+    .options { grid-template-columns: 1fr; }
+    .option { padding: 20px; }
+  }
 </style>
 <script>
-  const dlg = document.querySelector<HTMLDialogElement>('#object-dialog');
-  if (dlg) {
-    document.querySelectorAll('[data-open-dialog]').forEach((b) => b.addEventListener('click', () => dlg.showModal()));
-    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  document.querySelectorAll<HTMLDialogElement>('dialog[data-slug]').forEach((dlg) => {
+    document.querySelectorAll<HTMLElement>('[data-open-dialog]').forEach((button) => {
+      if (button.dataset.openDialog === dlg.dataset.slug) {
+        button.addEventListener('click', () => dlg.showModal());
+      }
+    });
+    dlg.addEventListener('click', (event) => {
+      if (event.target === dlg) dlg.close();
+    });
     dlg.querySelector('[data-join]')?.addEventListener('click', async () => {
-      const err = dlg.querySelector<HTMLElement>('[data-error]')!;
-      err.hidden = true;
+      const error = dlg.querySelector<HTMLElement>('[data-error]')!;
+      error.hidden = true;
       try {
-        const res = await fetch(`${dlg.dataset.api}/acts/${dlg.dataset.slug}/join/`, { method: 'POST' });
-        if (res.status === 429) throw new Error('Слишком много попыток с вашего адреса, попробуйте позже.');
-        if (!res.ok) throw new Error('Не получилось присоединиться. Составьте письмо или попробуйте позже.');
-        const { join_count } = await res.json();
-        document.querySelectorAll('[data-join-count]').forEach((el) => (el.textContent = String(join_count)));
+        const response = await fetch(`${dlg.dataset.api}/acts/${dlg.dataset.slug}/join/`, { method: 'POST' });
+        if (response.status === 429) throw new Error('Слишком много попыток с вашего адреса, попробуйте позже.');
+        if (!response.ok) throw new Error('Не получилось присоединиться. Составьте письмо или попробуйте позже.');
+        const { join_count } = await response.json();
+        document.querySelectorAll<HTMLElement>('[data-join-count]').forEach((element) => {
+          if (element.dataset.joinCount === dlg.dataset.slug) element.textContent = String(join_count);
+        });
         dlg.querySelector<HTMLElement>('[data-step=choose]')!.hidden = true;
         dlg.querySelector<HTMLElement>('[data-step=joined]')!.hidden = false;
-      } catch (e) { err.textContent = (e as Error).message; err.hidden = false; }
+      } catch (reason) {
+        error.textContent = reason instanceof Error ? reason.message : 'Не получилось присоединиться. Попробуйте позже.';
+        error.hidden = false;
+      }
     });
-  }
+  });
 </script>

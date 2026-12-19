@@ -1,12 +1,29 @@
 <footer>
-  <div class="container wrap">
-    <div><b>Возражаю</b><i>легальная кнопка несогласия</i></div>
-    <div class="links"><a href="/">Акты</a><a href="/registry">Реестр</a><a href="/about">Как это работает</a><a href="/disclaimer">Дисклеймер</a></div>
+  <div class="container">
+    <div class="wrap">
+      <div class="brand"><a href="/">Возражаю</a><i>легальная кнопка несогласия</i></div>
+      <nav aria-label="Ссылки в подвале">
+        <div><b>Проект</b><a href="/about">О нас</a><a href="/about#store">Безопасность</a></div>
+        <div><b>Акты</b><a href="/">Каталог актов</a><a href="/registry">Реестр ведомств</a></div>
+        <div><b>Документы</b><a href="/disclaimer">Дисклеймер</a><a href="/about#store">Обработка данных</a></div>
+      </nav>
+    </div>
+    <p class="copyright">© Возражаю. Легальная кнопка несогласия.</p>
   </div>
 </footer>
 <style>
-  footer { background: var(--accent); color: #fff; padding: 36px 0; font-size: 14px; margin-top: var(--s-8); }
-  .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
-  b { display: block; font-size: 24px; font-weight: 600; } i { font-style: normal; font-size: 12px; opacity: .8; }
-  .links { display: flex; gap: 20px; flex-wrap: wrap; } a { color: #fff; text-decoration: none; }
+  footer { background: var(--accent); color: #fff; padding: 32px 0 16px; font-size: 13px; margin-top: var(--s-8); }
+  .wrap { display: flex; justify-content: space-between; gap: 32px; padding-bottom: 28px; }
+  .brand a { display: block; color: #fff; text-decoration: none; font-size: 20px; font-weight: 500; }
+  .brand i { display: block; font-style: normal; font-size: 10px; opacity: .8; }
+  nav { display: grid; grid-template-columns: repeat(3, minmax(100px, 1fr)); gap: 32px; }
+  nav div { display: grid; align-content: start; gap: 6px; }
+  nav b { font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+  a { color: #fff; text-decoration: none; } a:hover { text-decoration: underline; }
+  .copyright { border-top: 1px solid rgba(255,255,255,.25); margin: 0; padding-top: 14px; font-size: 11px; opacity: .75; }
+  @media (max-width: 600px) {
+    footer { margin-top: 56px; }
+    .wrap { flex-direction: column; }
+    nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  }
 </style>

@@ -3,7 +3,7 @@ import { useMemo, useState } from 'preact/hooks';
 type Arg = { title: string; plain_text: string; letter_text: string; basis: string };
 type Role = { role: string };
 interface Props {
-  title: string; number: string; stageLabel: string; addressee: string;
+  title: string; number: string; stageLabel: string; addressee: string; slug: string;
   roles: Role[]; arguments: Arg[]; sentHref: string;
 }
 
@@ -13,7 +13,9 @@ export default function Constructor(props: Props) {
   const [picked, setPicked] = useState<boolean[]>(() => props.arguments.map(() => false));
   const [custom, setCustom] = useState('');
   const [name, setName] = useState('');
+  const [downloaded, setDownloaded] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState('');
 
   const letter = useMemo(() => {
     const chosen = props.arguments.filter((_, i) => picked[i]);
@@ -33,40 +35,66 @@ export default function Constructor(props: Props) {
 
   const count = picked.filter(Boolean).length;
   const toggle = (i: number) => setPicked((p) => p.map((v, k) => (k === i ? !v : v)));
+  const download = () => {
+    const file = new Blob([letter], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${props.slug}-vozrazhenie.txt`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setDownloaded(true);
+  };
   const copy = async () => {
-    try { await navigator.clipboard.writeText(letter); } catch { /* clipboard may be blocked: the text stays selectable */ }
-    setCopied(true);
+    setCopyError('');
+    try {
+      await navigator.clipboard.writeText(letter);
+      setCopied(true);
+    } catch (reason) {
+      setCopied(false);
+      setCopyError(reason instanceof Error ? reason.message : 'Не удалось скопировать текст.');
+    }
   };
 
   return (
-    <div class="builder" style="display:grid;gap:40px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start">
-      <div>
-        <p class="kicker">1 · Кто вы</p>
-        <div>{props.roles.map((r, i) => <button class="pill" aria-pressed={role === i} onClick={() => setRole(i)}>{r.role}</button>)}</div>
-        <p class="kicker" style="margin-top:32px">2 · Что вас не устраивает</p>
-        <div class="stack">
-          {props.arguments.map((a, i) => (
-            <button class="arg" aria-pressed={picked[i]} onClick={() => toggle(i)}><b>{a.title}</b><span>{a.plain_text}</span></button>
-          ))}
-        </div>
-        <p class="kicker" style="margin-top:32px">3 · Своими словами</p>
-        <label class="note" for="custom">Ваш случай, по желанию</label>
-        <textarea id="custom" class="field" rows={4} value={custom} onInput={(e) => setCustom((e.target as HTMLTextAreaElement).value)} />
-        <label class="note" for="name">Как подписать письмо, по желанию</label>
-        <input id="name" class="field" value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
-        <p class="note">Имя остаётся в вашем браузере. Обращение без подписи ведомство вправе не рассматривать.</p>
-      </div>
-      <div style="position:sticky;top:24px">
-        <article class="paper" aria-live="polite">{letter}</article>
-        <p class="note">Выбрано аргументов: {count} из {props.arguments.length}</p>
-        <button class="btn" style="width:100%" disabled={count === 0} onClick={copy}>Скопировать письмо</button>
-        {copied && (
-          <div class="card card--accent" style="margin-top:16px">
-            <p><b>Письмо скопировано.</b> Чтобы ведомство было обязано ответить, подпишите и отправьте его сами через официальный канал. Мы не видим и не храним текст.</p>
-            <p style="margin-top:12px"><a class="btn btn--ghost" href={props.sentHref}>Я отправил(а) →</a></p>
+    <div class="builder">
+      <div class="builder-controls">
+        <section>
+          <h2 class="step-title"><span>1</span> Кто вы</h2>
+          <div class="role-list">{props.roles.map((r, i) => <button class="pill" aria-pressed={role === i} onClick={() => setRole(i)}>{r.role}</button>)}</div>
+        </section>
+        <section>
+          <h2 class="step-title"><span>2</span> Что вас не устраивает</h2>
+          <div class="stack">
+            {props.arguments.map((a, i) => (
+              <button class="arg" aria-pressed={picked[i]} onClick={() => toggle(i)}>
+                <span class="arg-check" aria-hidden="true">{picked[i] ? '✓' : ''}</span>
+                <span class="arg-copy"><b>{a.title}</b><span>{a.plain_text}</span></span>
+              </button>
+            ))}
           </div>
-        )}
+        </section>
+        <section>
+          <h2 class="step-title"><span>3</span> Своими словами</h2>
+          <label for="custom">Ваш случай, по желанию</label>
+          <textarea id="custom" class="field" rows={4} value={custom} onInput={(e) => setCustom((e.target as HTMLTextAreaElement).value)} />
+          <label for="name">Как подписать письмо, по желанию</label>
+          <input id="name" class="field" value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
+          <p class="note privacy-note">Имя и текст остаются в вашем браузере. Мы не видим и не храним письмо.</p>
+        </section>
       </div>
+      <aside class="preview">
+        <p class="recipient">{props.addressee ? `В ${props.addressee}` : 'Предварительный текст обращения'}</p>
+        <article class="paper" aria-live="polite">{letter}</article>
+        <p class="note count">Аргументов: {count} из {props.arguments.length}</p>
+        <button class="btn download" disabled={count === 0} onClick={download}>Скачать готовое письмо</button>
+        <button class="btn btn--ghost copy" disabled={count === 0} onClick={copy}>Скопировать текст</button>
+        {downloaded && <p class="result" role="status">Файл сохранён. Проверьте текст, подпишите и отправьте письмо самостоятельно.</p>}
+        {copied && <p class="result" role="status">Текст скопирован. Подпишите письмо и отправьте его самостоятельно.</p>}
+        {copyError && <p class="copy-error" role="alert">Не удалось скопировать текст: {copyError} Вы можете выделить его в поле письма вручную.</p>}
+        <p class="privacy-note note">Письмо формируется только в браузере и не отправляется на сервер.</p>
+        {(downloaded || copied) && <a class="sent-link" href={props.sentHref}>Я отправил(а) письмо →</a>}
+      </aside>
     </div>
   );
 }

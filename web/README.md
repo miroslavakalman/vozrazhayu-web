@@ -1,54 +1,60 @@
-# Возражаю: фронтенд (Astro)
+# Vozrazhayu public website
 
-Статический сайт контура A (публичный, без персональных данных). Страницы собираются из JSON, который выгружает бэкенд
-(`python manage.py export_static`). Интерактивные части — только конструктор письма (Preact-остров) и панель выбора
-(нативный `<dialog>`), всё остальное обычный HTML.
+Static Astro website for the public, non-personal-data part of the project. Published act cards are exported from the
+Django backend as JSON; the site does not read the backend database at request time.
 
-> Важно: код написан без возможности запустить сборку (у автора не было доступа к интернету). Первый запуск и исправление
-> ошибок — на вас. Версии пакетов в `package.json` проверьте при установке.
+## Run locally
 
-## Запуск
-```bash
-export ASTRO_TELEMETRY_DISABLED=1   # отключаем телеметрию: она отправляет данные на зарубежный сервер
+Requirements: Node.js 20+.
+
+```powershell
+$env:ASTRO_TELEMETRY_DISABLED = "1"
 npm install
-cp .env.example .env                # PUBLIC_API_URL: адрес API бэкенда (пусто = кнопка «Присоединиться» скрыта)
-npm run dev                         # http://localhost:4321
-npm run build                       # статика в dist/
-```
-Требуется Node 20+. Закоммитьте `package-lock.json`. Перед релизом: `npm audit`.
-
-The site is static and does not read the backend database at request time. After changing editorial data, run
-`make export` from the backend repository, then run `npm run sync-content` here. The sync command copies only published
-acts and the generated registry rating from `vozrazhayu-backend/export/`; drafts are intentionally excluded. Set
-`BACKEND_EXPORT_DIR` if the backend export directory is elsewhere. The acts content directory is generated and will be
-replaced by the exported published set, including an empty set.
-
-## Структура
-```
-src/content.config.ts     схема данных актов = контракт с бэкендом
-src/content/acts/*.json   акты (ПРИМЕРЫ: заменить выгрузкой бэкенда)
-src/data/rating.json      рейтинг реестра (ПРИМЕР с условными данными: demo: true)
-src/layouts/BaseLayout    общий каркас
-src/components/           Header, Footer, StageTimeline, Fines, BeforeAfter, RolesTabs, ObjectDialog, Constructor.tsx
-src/pages/index           каталог
-src/pages/acts/[slug]     карточка акта (обсуждается / принят)
-src/pages/acts/[slug]/letter   конструктор письма (только для обсуждаемых)
-src/pages/sent, registry, about, disclaimer
-src/styles/tokens.css     цвета, отступы, радиусы (светлая и тёмная тема)
-deploy/Caddyfile.example  заголовки безопасности и CSP
+Copy-Item .env.example .env
+npm run dev
 ```
 
-## Принципы
-- Никаких внешних запросов в браузере: шрифт Onest ставится из npm (`@fontsource-variable/onest`) и отдаётся с вашего сервера.
-- Письмо собирается в браузере и никуда не отправляется. Единственный запрос к API: `POST /acts/<slug>/join/` по кнопке «Присоединиться».
-- Для принятых актов нет кнопки «Возражаю» и нет страницы `/letter`.
-- Не обещаем результат и не оцениваем акты: тексты проверяет юрист.
+Open `http://localhost:4321/`. `PUBLIC_API_URL` in `.env` controls whether the optional anonymous join action is shown;
+leave it empty to hide that action.
 
-## Что осталось сделать
-1. Выгрузить реальные акты из бэкенда в `src/content/acts/` и удалить примеры.
-2. Добавить в бэкенд поле `stage_step` (этап ленты), сейчас по умолчанию «Поправки».
-3. Поле «рекомендуемые аргументы для роли» (в прототипе роль предвыбирала аргументы).
-4. Реальный рейтинг ОРВ вместо `rating.json`; адрес Telegram в `src/config.ts`.
-5. Тексты `/disclaimer` и дисклеймера в карточках утверждает юрист.
-6. Мобильная проверка (360, 390, 768), тесты (Playwright), проверка CSP на реальной сборке.
-7. Страница «Что мы храним» отдельная и политика обработки данных (когда появится форма с email).
+## Update published content
+
+Only acts in the backend's `published` stage are included in its static export. Completing editorial review alone does not
+make an act visible on this static site.
+
+From the backend repository, export the published acts and registry rating:
+
+```powershell
+make export
+```
+
+Then from this directory, copy that export into the frontend:
+
+```powershell
+npm run sync-content
+npm run dev
+```
+
+By default, the sync script reads `vozrazhayu-backend/export/` next to this repository. Set `BACKEND_EXPORT_DIR` if the
+backend export is elsewhere. The sync replaces the generated act JSON set, removing stale files; an empty export produces
+an empty catalog rather than sample data.
+
+## Validate and build
+
+```powershell
+npm run check
+npm run build
+```
+
+The static output is written to `dist/`. Run the sync command after editing backend content and before building the site.
+The locally bundled Onest font avoids browser requests to a third-party font service.
+
+## Product constraints
+
+- The letter is assembled in the browser and is never sent to or stored by the server.
+- Anonymous joining only updates an aggregate counter; it is not an official appeal.
+- Enacted acts do not have an objection action or a letter route.
+- Do not add made-up act or registry data to fill an empty state.
+
+See [docs/PROJECT_STATUS.md](./docs/PROJECT_STATUS.md) for completed work, the current content-sync blocker, and the next
+steps.

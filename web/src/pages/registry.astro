@@ -1,39 +1,129 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import rating from '../data/rating.json';
-// Same shape as GET /api/v1/registry/rating/ in the backend. Replace the sample file with a real export.
 const rows = [...rating.agencies].sort((a, b) => Number(a.few_data) - Number(b.few_data) || b.positive_share - a.positive_share);
-const total = rows.reduce((s, r) => s + r.total, 0);
+const total = rows.reduce((sum, row) => sum + row.total, 0);
+const positive = rows.reduce((sum, row) => sum + row.positive, 0);
+const negative = rows.reduce((sum, row) => sum + row.negative, 0);
 ---
-<BaseLayout title="Реестр">
-  <div class="container">
+<BaseLayout title="Реестр ведомств">
+  <div class="container registry">
+    <nav class="crumbs" aria-label="Навигация"><a href="/">Главная</a> / Реестр ведомств</nav>
     <h1>Как ведомства проходят оценку регулирующего воздействия</h1>
-    <p class="lead">Доля положительных и отрицательных заключений по проектам актов. Источник: заключения об оценке регулирующего воздействия. Выгрузка от {rating.generated_on}.</p>
-    {rating.demo && <div class="demo"><b>Макет.</b> Названия и цифры условные. Перед публикацией замените их данными из официальных заключений.</div>}
-    <p class="note">Всего заключений: <b>{total}</b></p>
-    <div class="rows">
-      {rows.map((r, i) => (
-        <div class="card row">
-          <span class="rank">{i + 1}</span>
-          <div><b>{r.agency}</b><br /><span class="note">{r.total} заключений</span>{r.few_data && <span class="few">мало данных</span>}</div>
-          <div class="bars"><div class="bar" aria-hidden="true"><i class="p" style={`flex:${r.positive}`}></i><i class="n" style={`flex:${r.negative}`}></i></div>
-            <span class="note">Положительных {r.positive} · Отрицательных {r.negative}</span></div>
-          <div class="share">{r.positive_share}%<small>положительных</small></div>
-        </div>
-      ))}
+    <p class="lead">Показываем опубликованные заключения: сколько из них положительные и сколько отрицательные. Данные выгружены {rating.generated_on}.</p>
+    {rating.demo && <div class="demo"><b>Демонстрационные данные.</b> Названия и цифры условные, не используйте их как сведения об органах власти.</div>}
+
+    <div class="stats" aria-label="Сводка заключений">
+      <article class="card"><strong>{total}</strong><span>заключений за период</span></article>
+      <article class="card"><strong>{positive}</strong><span>положительных</span></article>
+      <article class="card"><strong>{negative}</strong><span>отрицательных</span></article>
     </div>
-    <div class="how card"><h3>Как читать рейтинг</h3>
-      <p>Показатель: доля положительных заключений от всех заключений по проектам ведомства за период. Ведомства с малой выборкой отмечены и не сравниваются напрямую.</p>
-      <p>Заключение выносит уполномоченный орган, а не «Возражаю». Отрицательное заключение говорит о недостатках обоснования проекта, а не о том, хорошая или плохая сама норма.</p></div>
+
+    <div class="sort">
+      <span>Сортировать:</span>
+      <button type="button" aria-pressed="true" data-sort="best">Лучшая сверху</button>
+      <button type="button" aria-pressed="false" data-sort="low">Хуже сверху</button>
+      <button type="button" aria-pressed="false" data-sort="volume">По числу заключений</button>
+    </div>
+    <div class="legend"><span><i class="positive"></i>Положительное заключение</span><span><i class="negative"></i>Отрицательное заключение</span></div>
+
+    {rows.length === 0 ? (
+      <p class="empty">Пока нет опубликованных данных для рейтинга.</p>
+    ) : (
+      <div class="rows" data-rating-rows>
+        {rows.map((row, index) => (
+          <article class="card row" data-few={String(row.few_data)} data-positive-share={row.positive_share} data-total={row.total}>
+            <span class="rank">{index + 1}</span>
+            <div class="agency"><b>{row.agency}</b><span>{row.total} заключений</span>{row.few_data && <small>мало данных</small>}</div>
+            <div class="bars">
+              <div class="bar" role="img" aria-label={`Положительных заключений: ${row.positive}; отрицательных: ${row.negative}`}>
+                <i class="positive" style={`flex:${row.positive}`}></i><i class="negative" style={`flex:${row.negative}`}></i>
+              </div>
+              <span>Положительных: {row.positive} · Отрицательных: {row.negative}</span>
+            </div>
+            <div class="share">{row.total > 0 ? `${row.positive_share}%` : '—'}<small>положительных</small></div>
+          </article>
+        ))}
+      </div>
+    )}
+
+    <section class="how card">
+      <h2>Как читать рейтинг</h2>
+      <p>Показатель — доля положительных заключений от общего числа заключений по проектам ведомства за период. При малом количестве данных сравнение может быть ненадёжным.</p>
+      <p>Заключение выносит уполномоченный орган, а не «Возражаю». Отрицательное заключение относится к обоснованию проекта и не означает, что сама норма хорошая или плохая.</p>
+      <p>Значения отражают только записи, включённые в выгрузку; пустые данные не заменяем оценками. Рейтинг не является оценкой ведомства.</p>
+    </section>
   </div>
 </BaseLayout>
 <style>
-  .container { padding-bottom: 72px; } .demo { background: #fff4e8; border: 1px solid #f3cfa8; color: #7c3a0d; border-radius: var(--r-sm); padding: 12px 16px; margin-bottom: 20px; font-size: 14px; }
-  .rows { display: grid; gap: 10px; margin: 16px 0 32px; }
-  .row { display: grid; grid-template-columns: 40px minmax(130px, 1.1fr) minmax(200px, 2fr) 96px; gap: 18px; align-items: center; padding: 18px 24px; }
-  .rank { font-size: 22px; font-weight: 600; color: var(--muted); } .few { display: inline-block; font-size: 11px; background: var(--soft); border-radius: 99px; padding: 2px 9px; margin-left: 8px; }
-  .bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 2px; margin-bottom: 8px; } .bar i { display: block; } .p { background: var(--accent); } .n { background: var(--warn); }
-  .share { text-align: right; font-size: 30px; font-weight: 600; letter-spacing: -.04em; line-height: 1; } .share small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); letter-spacing: 0; margin-top: 4px; }
-  .how p { color: var(--muted); margin-top: 12px; }
-  @media (max-width: 760px) { .row { grid-template-columns: 32px 1fr 80px; } .bars { grid-column: 1 / -1; order: 5; } }
+  .registry { padding-bottom: 12px; }
+  .crumbs { margin: 4px 0 24px; color: var(--muted); font-size: 11px; }
+  .crumbs a { text-decoration: none; }
+  .demo { margin: 0 0 20px; padding: 14px 18px; border: 1px solid #e8c99e; border-radius: var(--r-md); background: #fff8ed; color: #70430e; font-size: 13px; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 28px 0; }
+  .stats article { display: grid; gap: 2px; padding: 20px; }
+  .stats strong { color: var(--accent); font-size: 30px; font-weight: 500; line-height: 1.15; }
+  .stats span { font-size: 13px; color: var(--muted); }
+  .sort { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 24px; font-size: 13px; }
+  .sort > span { color: var(--muted); margin-right: 4px; }
+  .sort button { border-radius: var(--r-pill); padding: 8px 14px; background: #e6ebf7; color: var(--accent); font-size: 12px; }
+  .sort button[aria-pressed='true'] { background: var(--accent); color: #fff; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; margin: 16px 0 20px; color: var(--muted); font-size: 11px; }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .legend i { width: 10px; height: 10px; border-radius: 2px; }
+  .positive { background: var(--accent); }
+  .negative { background: var(--warn); }
+  .rows { display: grid; gap: 10px; margin-bottom: 32px; }
+  .row { display: grid; grid-template-columns: 34px minmax(160px, .8fr) minmax(180px, 2fr) 92px; gap: 16px; align-items: center; padding: 16px 20px; }
+  .rank { color: #929292; font-size: 23px; }
+  .agency { display: grid; gap: 4px; font-size: 13px; }
+  .agency > span { color: var(--muted); font-size: 12px; }
+  .agency small { justify-self: start; padding: 2px 8px; border-radius: var(--r-pill); background: #e6ebf7; color: var(--muted); font-size: 10px; }
+  .bar { display: flex; min-width: 100px; height: 13px; overflow: hidden; border-radius: var(--r-pill); background: #e6e6e6; }
+  .bar i { display: block; min-width: 0; }
+  .bars > span { display: block; margin-top: 6px; color: var(--muted); font-size: 10px; }
+  .share { text-align: center; font-size: 27px; font-weight: 500; line-height: 1; }
+  .share small { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; font-weight: 400; }
+  .how { margin-top: 32px; padding: clamp(20px, 4vw, 32px); background: #e8edfb; }
+  .how h2 { font-size: 19px; font-weight: 500; }
+  .how p { margin: 12px 0 0; font-size: 14px; }
+  .empty { margin: 0; padding: 28px; border-radius: var(--r-lg); background: var(--soft); color: var(--muted); }
+  @media (max-width: 760px) {
+    .stats { gap: 8px; }
+    .stats article { padding: 14px; }
+    .row { grid-template-columns: 28px 1fr 76px; gap: 10px; }
+    .bars { grid-column: 2 / -1; }
+    .share { grid-column: 3; grid-row: 1; }
+  }
+  @media (max-width: 420px) {
+    .stats strong { font-size: 24px; }
+    .stats span { font-size: 11px; }
+    .row { padding: 14px; }
+    .sort { align-items: flex-start; }
+  }
 </style>
+<script>
+  const rowsElement = document.querySelector<HTMLElement>('[data-rating-rows]');
+  const sortButtons = document.querySelectorAll<HTMLButtonElement>('[data-sort]');
+  sortButtons.forEach((button) => button.addEventListener('click', () => {
+    const sort = button.dataset.sort;
+    const rows = [...(rowsElement?.querySelectorAll<HTMLElement>('.row') ?? [])];
+    rows.sort((a, b) => {
+      const fewDifference = Number(a.dataset.few === 'true') - Number(b.dataset.few === 'true');
+      if (fewDifference) return fewDifference;
+      const aShare = Number(a.dataset.positiveShare);
+      const bShare = Number(b.dataset.positiveShare);
+      const aTotal = Number(a.dataset.total);
+      const bTotal = Number(b.dataset.total);
+      if (sort === 'low') return aShare - bShare || bTotal - aTotal;
+      if (sort === 'volume') return bTotal - aTotal || bShare - aShare;
+      return bShare - aShare || bTotal - aTotal;
+    });
+    rows.forEach((row, index) => {
+      const rank = row.querySelector<HTMLElement>('.rank');
+      if (rank) rank.textContent = String(index + 1);
+      rowsElement?.append(row);
+    });
+    sortButtons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+  }));
+</script>

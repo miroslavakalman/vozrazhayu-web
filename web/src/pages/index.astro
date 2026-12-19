@@ -4,61 +4,191 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import ObjectDialog from '../components/ObjectDialog.astro';
 import { SITE } from '../config';
 
-const all = (await getCollection('acts')).map((e) => e.data);
-const discussed = all.filter((a) => a.kind === 'discussed');
-const enacted = all.filter((a) => a.kind === 'enacted');
+const all = (await getCollection('acts')).map((entry) => entry.data);
+const discussed = all.filter((act) => act.kind === 'discussed');
+const enacted = all.filter((act) => act.kind === 'enacted');
 const featured = discussed[0];
+const featuredStep = featured?.stage_step ?? 2;
+const joinCount = all.reduce((sum, act) => sum + act.join_count, 0);
 ---
 <BaseLayout title="Легальная кнопка несогласия">
   <div class="container">
-    <section class="hero section">
-      <h1>Не согласны с законопроектом? <span>Скажите об этом легально</span></h1>
-      <p class="lead">Объясняем новые акты простым языком и помогаем выразить возражение так, чтобы его услышали.</p>
-      <a class="btn" href="#acts">Изучить акты ↓</a>
-    </section>
-
-    {all.length === 0 && <p class="note">Пока нет опубликованных карточек.</p>}
-
-    {featured && (
-      <section id="acts" class="section">
-        <p class="kicker">Обсуждается сейчас</p>
-        <div class="featured">
-          <div>
-            <span class="chip">Законопроект {featured.number}</span><span class="chip">{featured.stage_label}</span>
-            <h2>{featured.title}</h2><p>{featured.lead}</p>
-          </div>
-          <div class="cta">
-            <button class="btn btn--xl white" data-open-dialog>Возражаю →</button>
-            <a href={`/acts/${featured.slug}`}>Сначала прочитать разбор</a>
-          </div>
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>Не согласны с законопроектом? <span>Скажите об этом легально</span></h1>
+        <p class="lead">Объясняем новые акты простым языком и помогаем выразить возражение так, чтобы его услышали.</p>
+        <div class="hero-actions">
+          <a class="btn" href="#acts">Изучить акты <span aria-hidden="true">↓</span></a>
+          <a class="btn btn--ghost" href="/about">Как это работает</a>
         </div>
-        <ObjectDialog slug={featured.slug} letterHref={`/acts/${featured.slug}/letter`} />
-      </section>
-    )}
-
-    <section class="section">
-      <p class="kicker">Уже приняты</p><h2>Что уже действует или скоро начнёт</h2>
-      <div class="grid grid--2">
-        {enacted.map((a) => (
-          <article class="card"><span class="chip">{a.adopting_body}</span><span class="chip chip--plain">{a.stage_label}</span>
-            <h3 class="title">{a.title}</h3><p>{a.lead}</p><p><a class="more" href={`/acts/${a.slug}`}>Читать разбор →</a></p></article>
-        ))}
+        <div class="proof">
+          <span><b>{all.length}</b> опубликованных разборов</span>
+          <span>Без регистрации и имени</span>
+          <span>Текст письма остаётся в браузере</span>
+          {joinCount > 0 && <span><b>{joinCount}</b> присоединений</span>}
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 260 210" role="presentation">
+          <path d="M37 169h171" stroke="#dce4fb" stroke-width="8" stroke-linecap="round" />
+          <rect x="61" y="24" width="125" height="145" rx="18" fill="#e7edff" transform="rotate(-8 61 24)" />
+          <rect x="81" y="33" width="118" height="139" rx="16" fill="#fff" stroke="#d7e0fb" stroke-width="2" transform="rotate(-8 81 33)" />
+          <path d="m105 70 53-7M109 91l64-9M112 112l38-5" stroke="#c7d4fb" stroke-width="8" stroke-linecap="round" />
+          <path d="m172 124 29-20 34 10v32c0 26-18 40-34 47-17-7-35-21-35-47v-12z" fill="#315bd1" />
+          <path d="m183 139 12 12 23-26" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
       </div>
     </section>
 
-    <section class="section tg card">
-      <div><h2>Узнавайте о новых актах первыми</h2><p>Сообщим, когда появится новый акт. Без регистрации и SMS.</p></div>
-      <a class="btn" href={SITE.telegramUrl}>Читать нас в Telegram</a>
+    <section class="section" id="acts">
+      <p class="kicker">Актуальные законопроекты</p>
+      <h2>Обсуждается сейчас</h2>
+      {discussed.length === 0 ? (
+        <p class="empty">Сейчас нет опубликованных карточек для обсуждения.</p>
+      ) : (
+        <>
+          {featured && (
+            <article class="featured">
+              <div class="featured-copy">
+                {featured.number && <span class="chip">{featured.number}</span>}
+                <h3>{featured.title}</h3>
+                <p>{featured.lead}</p>
+                <div class="mini-stages" aria-label={`Текущий этап: ${featured.stage_label}`}>
+                  {Array.from({ length: 6 }, (_, index) => <span class:list={{ done: index < featuredStep, current: index === featuredStep }}></span>)}
+                </div>
+                <p class="stage-label">{featured.stage_label}</p>
+              </div>
+              <div class="featured-action">
+                <button class="btn btn--white" data-open-dialog={featured.slug}>Возражаю <span aria-hidden="true">→</span></button>
+                <a href={`/acts/${featured.slug}`}>Сначала прочитать разбор</a>
+                <span class="note">Возразили: {featured.join_count}</span>
+              </div>
+            </article>
+          )}
+          {discussed.length > 1 && (
+            <div class="grid grid--2 act-grid">
+              {discussed.slice(1).map((act) => (
+                <article class="card act-card">
+                  <div class="chips">
+                    {act.number && <span class="chip">{act.number}</span>}
+                    {act.stage_label && <span class="chip">{act.stage_label}</span>}
+                  </div>
+                  <h3>{act.title}</h3>
+                  <p>{act.lead}</p>
+                  <a class="more" href={`/acts/${act.slug}`}>Читать разбор <span aria-hidden="true">→</span></a>
+                  <div class="card-actions">
+                    <button class="btn" data-open-dialog={act.slug}>Возражаю</button>
+                    <a class="btn btn--ghost" href={`/acts/${act.slug}/letter`}>Написать возражение</a>
+                  </div>
+                  <span class="note">Возразили: {act.join_count}</span>
+                </article>
+              ))}
+            </div>
+          )}
+        </>
+      )}
     </section>
+
+    {enacted.length > 0 && (
+      <section class="section">
+        <p class="kicker">Уже приняты</p>
+        <h2>Что уже действует или скоро начнёт</h2>
+        <div class="grid grid--2 act-grid">
+          {enacted.map((act) => (
+            <article class="card act-card">
+              <div class="chips">
+                {act.adopting_body && <span class="chip">{act.adopting_body}</span>}
+                {act.stage_label && <span class="chip chip--plain">{act.stage_label}</span>}
+              </div>
+              <h3>{act.title}</h3>
+              <p>{act.lead}</p>
+              <a class="more" href={`/acts/${act.slug}`}>Читать разбор <span aria-hidden="true">→</span></a>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section class="section telegram">
+      <div class="calendar-art" aria-hidden="true">
+        <svg viewBox="0 0 180 140">
+          <rect x="20" y="22" width="117" height="98" rx="18" fill="#315bd1" transform="rotate(6 20 22)" />
+          <rect x="28" y="37" width="102" height="76" rx="11" fill="#fff" transform="rotate(6 28 37)" />
+          <path d="m55 23 3-17M105 28l3-17" stroke="#a9bdfa" stroke-width="9" stroke-linecap="round" />
+          <path d="m48 62 16 2m-18 18 17 2m18-20 16 2m-18 18 17 2" stroke="#dce4fb" stroke-width="10" stroke-linecap="round" />
+          <circle cx="133" cy="96" r="31" fill="#fff" stroke="#dce4fb" stroke-width="7" />
+          <path d="M133 77v21l13 8" fill="none" stroke="#315bd1" stroke-width="6" stroke-linecap="round" />
+        </svg>
+      </div>
+      <div>
+        <h2>Узнавайте о новых актах первыми</h2>
+        <p>Публикуем новые разборы в Telegram. Без регистрации и SMS.</p>
+        <a class="btn" href={SITE.telegramUrl}>Читать нас в Telegram <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+
+    <section class="section how">
+      <p class="kicker">Понятный процесс</p>
+      <h2>Как это работает</h2>
+      <div class="grid grid--3">
+        <article><span>Шаг 1</span><h3>Прочитайте суть</h3><p>Разбираем, что меняется и кого это касается.</p></article>
+        <article><span>Шаг 2</span><h3>Выберите способ</h3><p>Можно присоединиться к счётчику или собрать письмо из аргументов.</p></article>
+        <article><span>Шаг 3</span><h3>Отправьте сами</h3><p>Письмо остаётся в браузере. Вы подписываете и отправляете его сами.</p></article>
+      </div>
+      <a class="how-link" href="/about">Хотите обратиться напрямую? Посмотрите порядок действий <span aria-hidden="true">→</span></a>
+    </section>
+
+    {discussed.map((act) => <ObjectDialog slug={act.slug} letterHref={`/acts/${act.slug}/letter`} />)}
   </div>
 </BaseLayout>
 <style>
-  .hero span { color: var(--accent-text); }
-  .featured { background: var(--accent); color: #fff; border-radius: var(--r-lg); padding: clamp(24px, 5vw, 48px); display: flex; gap: 28px; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; }
-  .featured .chip { background: rgba(255,255,255,.18); color: #fff; } .featured h2 { margin: 12px 0; max-width: 20ch; } .featured p { margin: 0; max-width: 56ch; color: #e1e9ff; }
-  .cta { display: flex; flex-direction: column; gap: 12px; min-width: 260px; text-align: center; } .cta a { color: #fff; font-size: 15px; }
-  .white { background: #fff; color: var(--accent); box-shadow: 0 14px 36px rgba(0,0,0,.28); }
-  .title { font-size: 21px; line-height: 1.22; letter-spacing: -.02em; color: var(--ink); margin: 12px 0 8px; font-weight: 600; } .card p { color: var(--muted); }
-  .more { color: var(--accent-text); text-decoration: none; font-weight: 500; }
-  .tg { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; background: var(--soft); border: 0; } .tg h2 { margin-bottom: 8px; font-size: clamp(24px, 3vw, 34px); }
+  .hero { display: grid; grid-template-columns: minmax(0, 3fr) minmax(180px, 1fr); gap: 48px; align-items: center; padding: 38px 0 80px; }
+  .hero h1 { max-width: none; font-size: clamp(34px, 4vw, 48px); color: var(--accent); margin-bottom: 16px; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .proof { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 24px; color: var(--muted); font-size: 12px; }
+  .proof b { color: var(--ink); font-size: 14px; font-weight: 500; }
+  .hero-art { display: flex; justify-content: center; align-items: center; }
+  .hero-art svg { width: min(100%, 260px); }
+  .empty { margin: 0; padding: 30px 24px; border-radius: var(--r-lg); background: var(--soft); color: var(--muted); }
+  .featured { display: grid; grid-template-columns: minmax(0, 1fr) 210px; align-items: center; gap: 32px; padding: clamp(24px, 4vw, 40px); border-radius: var(--r-lg); background: var(--accent); color: #fff; }
+  .featured .chip { background: rgba(255,255,255,.16); color: #fff; }
+  .featured h3 { max-width: 24ch; margin: 8px 0 12px; font-size: clamp(24px, 3vw, 32px); line-height: 1.18; font-weight: 400; }
+  .featured p { margin: 0; color: #e4eaff; font-size: 14px; }
+  .featured-action { display: grid; justify-items: center; gap: 12px; }
+  .featured-action a { color: #fff; font-size: 12px; }
+  .featured-action .note { color: #e4eaff; margin: 0; }
+  .mini-stages { display: flex; gap: 28px; margin-top: 24px; }
+  .mini-stages span { width: 10px; height: 10px; border: 1px solid rgba(255,255,255,.7); border-radius: 50%; }
+  .mini-stages .done, .mini-stages .current { background: #fff; }
+  .mini-stages .current { box-shadow: 0 0 0 4px rgba(255,255,255,.2); }
+  .featured .stage-label { margin-top: 6px; font-size: 11px; }
+  .act-grid { margin-top: 18px; }
+  .act-card { display: flex; flex-direction: column; align-items: flex-start; min-height: 250px; }
+  .act-card h3 { color: var(--ink); font-size: 20px; font-weight: 500; line-height: 1.25; }
+  .act-card > p { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+  .act-card .more { margin-top: auto; color: var(--ink); font-size: 13px; text-decoration: none; }
+  .act-card .more:hover, .how-link:hover { color: var(--accent); }
+  .card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .card-actions .btn { font-size: 13px; padding: 9px 16px; }
+  .telegram { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; padding: 28px 40px; border-radius: var(--r-lg); background: #f3f5fc; }
+  .telegram h2 { color: var(--accent); max-width: 18ch; margin-bottom: 8px; }
+  .telegram p { color: var(--muted); margin: 0 0 16px; max-width: 42ch; }
+  .calendar-art { display: flex; justify-content: center; }
+  .calendar-art svg { width: min(100%, 180px); }
+  .how > .grid { gap: 32px; }
+  .how article { border-top: 1px solid #aaa; padding-top: 14px; }
+  .how article > span { color: var(--accent); font-size: 13px; }
+  .how article h3 { margin: 12px 0 6px; font-size: 21px; font-weight: 400; }
+  .how article p { color: var(--muted); margin: 0; }
+  .how-link { display: block; margin-top: 28px; padding: 18px 22px; background: #f3f5fc; border-radius: var(--r-md); color: var(--accent); text-decoration: none; }
+  @media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr; gap: 12px; padding: 24px 0 56px; }
+    .hero-art { display: none; }
+    .proof { gap: 10px 18px; }
+    .featured { grid-template-columns: 1fr; }
+    .featured-action { justify-items: start; }
+    .mini-stages { justify-content: space-between; max-width: 320px; }
+    .telegram { grid-template-columns: 1fr; padding: 24px; }
+    .calendar-art { display: none; }
+  }
 </style>
