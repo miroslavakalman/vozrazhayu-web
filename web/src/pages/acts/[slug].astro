@@ -15,15 +15,19 @@ export async function getStaticPaths() {
 const { act } = Astro.props;
 const discussed = act.kind === 'discussed';
 const letterHref = `/acts/${act.slug}/letter`;
+const unknowns = act.unknowns.trim();
 ---
 <BaseLayout title={act.title} description={act.lead}>
   <div class="container">
-    <nav class="crumbs" aria-label="Навигация"><a href="/">Главная</a> / <a href="/">Акты</a> / {act.title}</nav>
-    {act.number && <span class="chip">{act.number}</span>}{act.stage_label && <span class="chip chip--plain">{act.stage_label}</span>}
+    <nav class="crumbs" aria-label="Навигация"><a href="/">Главная</a> / <a href="/acts/">Акты</a> / {act.title}</nav>
     <h1 class="act-title">{act.title}</h1>
+    <div class="act-meta">
+      {act.number && <span class="chip">{act.number}</span>}
+      {act.stage_label && <span class="chip chip--plain">{act.stage_label}</span>}
+    </div>
     <p class="lead">{act.lead}</p>
 
-    <section class="section"><p class="kicker">За 30 секунд</p>
+    <section class="section"><p class="kicker">Кратко о главном</p>
       <div class="grid grid--3">
         <div class="card"><h3>Что вводится</h3><p>{act.tldr.what}</p></div>
         <div class="card"><h3>Кого касается</h3><p>{act.tldr.who}</p></div>
@@ -31,7 +35,11 @@ const letterHref = `/acts/${act.slug}/letter`;
       </div></section>
 
     {discussed ? (
-      <section class="section"><p class="kicker">Где сейчас</p><StageTimeline step={act.stage_step ?? 2} /></section>
+      <section class="section">
+        <p class="kicker">Движение законопроекта</p>
+        {act.stage_step == null && <p class="note">Текущий этап не выбран в админ-панели.</p>}
+        <StageTimeline step={act.stage_step} />
+      </section>
     ) : (
       <section class="section"><p class="kicker">Когда действует</p><div class="card card--accent"><h3>Статус</h3><p class="big">{act.stage_label}</p><p class="note on-accent">Обсуждение закрыто, поэтому кнопки «Возражаю» у этой карточки нет.</p></div></section>
     )}
@@ -40,7 +48,7 @@ const letterHref = `/acts/${act.slug}/letter`;
     {act.money.length > 0 && <section class="section"><p class="kicker">Деньги</p><Fines rows={act.money} /></section>}
     {act.roles.length > 0 && <section class="section"><p class="kicker">Что это значит для вас</p><RolesTabs roles={act.roles} /></section>}
 
-    <section class="section"><p class="kicker">Что мы не знаем</p><div class="unknown"><p>{act.unknowns}</p></div></section>
+    {unknowns && unknowns !== '-' && <section class="section"><p class="kicker">Что мы не знаем</p><div class="unknown"><p>{unknowns}</p></div></section>}
 
     {!discussed && (
       <section class="section card what">
@@ -54,7 +62,9 @@ const letterHref = `/acts/${act.slug}/letter`;
       <section class="section objection-cta">
         <h2>Есть что сказать?</h2>
         <button class="btn btn--white btn--xl" data-open-dialog={act.slug}>Возражаю</button>
-        <p>Присоединений: <b data-join-count={act.slug}>{act.join_count}</b></p>
+        <p>Присоединений: <b data-join-count={act.slug}>{act.join_count}</b>
+          <span class="count-status" data-count-status-for={act.slug} role="status" aria-live="polite"></span>
+        </p>
       </section>
     )}
 
@@ -68,6 +78,7 @@ const letterHref = `/acts/${act.slug}/letter`;
 <style>
   .crumbs { font-size: 12px; color: var(--muted); margin: 8px 0 20px; } .crumbs a { text-decoration: none; }
   .act-title { color: var(--accent); max-width: 24ch; margin-top: 8px; }
+  .act-meta { display: flex; flex-wrap: wrap; align-items: flex-start; margin: 0 0 12px; }
   .big { font-size: clamp(28px, 4vw, 44px) !important; font-weight: 600; letter-spacing: -.03em; } .on-accent { color: #d6e0ff; }
   .unknown { border: 1.5px dashed var(--muted); border-radius: var(--r-lg); padding: var(--s-5) var(--s-6); }
   .what { background: var(--soft); border: 0; } .what p { color: var(--muted); max-width: 62ch; margin: 0 0 var(--s-4); }
@@ -76,4 +87,7 @@ const letterHref = `/acts/${act.slug}/letter`;
   .objection-cta h2 { margin: 0; }
   .objection-cta p { margin: 0; color: #e4eaff; font-size: 14px; }
   .objection-cta .btn { min-width: 220px; }
+  .count-status { display: block; margin-top: 6px; color: #e4eaff; font-size: 12px; }
+  .count-status:empty { display: none; }
+  .count-status[data-state='error'] { display: block; }
 </style>

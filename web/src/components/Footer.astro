@@ -1,29 +1,61 @@
-<footer>
-  <div class="container">
-    <div class="wrap">
-      <div class="brand"><a href="/">Возражаю</a><i>легальная кнопка несогласия</i></div>
-      <nav aria-label="Ссылки в подвале">
-        <div><b>Проект</b><a href="/about">О нас</a><a href="/about#store">Безопасность</a></div>
-        <div><b>Акты</b><a href="/">Каталог актов</a><a href="/registry">Реестр ведомств</a></div>
-        <div><b>Документы</b><a href="/disclaimer">Дисклеймер</a><a href="/about#store">Обработка данных</a></div>
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-main">
+      <a class="brand" href="/">
+        <span>Возражаю</span>
+        <small>легальная кнопка несогласия</small>
+      </a>
+      <nav class="footer-nav" aria-label="Ссылки в подвале">
+        <section>
+          <h2>Проект</h2>
+          <ul>
+            <li><a href="/about">Как это работает</a></li>
+            <li><a href="/about#store">Что мы храним</a></li>
+          </ul>
+        </section>
+        <section>
+          <h2>Материалы</h2>
+          <ul>
+            <li><a href="/acts/">Каталог актов</a></li>
+            <li><a href="/registry">Реестр ведомств</a></li>
+          </ul>
+        </section>
+        <section>
+          <h2>Документы</h2>
+          <ul>
+            <li><a href="/disclaimer">Дисклеймер</a></li>
+          </ul>
+        </section>
       </nav>
     </div>
-    <p class="copyright">© Возражаю. Легальная кнопка несогласия.</p>
+    <div class="footer-bottom">
+      <p>© Возражаю. Легальная кнопка несогласия.</p>
+      <a href="#top" class="back-to-top">Наверх ↑</a>
+    </div>
   </div>
 </footer>
 <style>
-  footer { background: var(--accent); color: #fff; padding: 32px 0 16px; font-size: 13px; margin-top: var(--s-8); }
-  .wrap { display: flex; justify-content: space-between; gap: 32px; padding-bottom: 28px; }
-  .brand a { display: block; color: #fff; text-decoration: none; font-size: 20px; font-weight: 500; }
-  .brand i { display: block; font-style: normal; font-size: 10px; opacity: .8; }
-  nav { display: grid; grid-template-columns: repeat(3, minmax(100px, 1fr)); gap: 32px; }
-  nav div { display: grid; align-content: start; gap: 6px; }
-  nav b { font-size: 13px; font-weight: 500; margin-bottom: 4px; }
-  a { color: #fff; text-decoration: none; } a:hover { text-decoration: underline; }
-  .copyright { border-top: 1px solid rgba(255,255,255,.25); margin: 0; padding-top: 14px; font-size: 11px; opacity: .75; }
-  @media (max-width: 600px) {
-    footer { margin-top: 56px; }
-    .wrap { flex-direction: column; }
-    nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .site-footer { margin-top: var(--s-8); padding: 36px 0 16px; background: var(--accent); color: #fff; }
+  .footer-inner { width: min(100%, calc(var(--container) + 64px)); }
+  .footer-main { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); gap: clamp(24px, 5vw, 64px); align-items: start; padding-bottom: 32px; }
+  .brand { display: inline-flex; flex-direction: column; width: fit-content; color: #fff; text-decoration: none; }
+  .brand span { font-size: 21px; font-weight: 500; line-height: 1.2; }
+  .brand small { font-size: 10px; opacity: .8; }
+  .footer-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 3vw, 40px); }
+  .footer-nav section { min-width: 0; }
+  .footer-nav h2 { margin: 0 0 12px; color: #fff; font-size: 13px; font-weight: 500; letter-spacing: 0; }
+  .footer-nav ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+  .footer-nav a, .back-to-top { color: #fff; font-size: 11px; line-height: 1.4; text-decoration: none; }
+  .footer-nav a:hover, .back-to-top:hover { text-decoration: underline; }
+  .footer-bottom { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.25); }
+  .footer-bottom p { margin: 0; font-size: 10px; opacity: .78; }
+  @media (max-width: 700px) {
+    .site-footer { margin-top: 56px; padding-top: 28px; }
+    .footer-main { grid-template-columns: 1fr; gap: 26px; padding-bottom: 24px; }
+    .footer-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
+  }
+  @media (max-width: 360px) {
+    .footer-nav { grid-template-columns: 1fr 1fr; }
+    .footer-nav a { overflow-wrap: anywhere; }
   }
 </style>

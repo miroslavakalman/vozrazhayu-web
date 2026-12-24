@@ -13,7 +13,7 @@ const acts = defineCollection({
     number: z.string().default(''),
     adopting_body: z.string().default(''),
     stage_label: z.string().default(''),
-    stage_step: z.number().int().min(0).max(5).optional(), // TODO: add to backend model + serializer
+    stage_step: z.number().int().min(0).max(5).nullable().optional(),
     stage_date: z.string().nullable().default(null),
     discussion_deadline: z.string().nullable().default(null),
     lead: z.string(),

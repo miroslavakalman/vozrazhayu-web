@@ -57,7 +57,83 @@ const { slug, letterHref, apiUrl = import.meta.env.PUBLIC_API_URL ?? '' } = Astr
   }
 </style>
 <script>
-  document.querySelectorAll<HTMLDialogElement>('dialog[data-slug]').forEach((dlg) => {
+  const dialogs = Array.from(document.querySelectorAll<HTMLDialogElement>('dialog[data-slug]'));
+  const counts = new Map<string, number>();
+  const formatCount = (count: number) => new Intl.NumberFormat('ru-RU').format(count);
+
+  document.querySelectorAll<HTMLElement>('[data-join-count]').forEach((element) => {
+    const slug = element.dataset.joinCount;
+    const count = Number(element.textContent?.replace(/\s/g, ''));
+    if (slug && Number.isSafeInteger(count) && count >= 0) counts.set(slug, count);
+  });
+
+  const updateCount = (slug: string, count: number) => {
+    counts.set(slug, count);
+    document.querySelectorAll<HTMLElement>('[data-join-count]').forEach((element) => {
+      if (element.dataset.joinCount === slug) element.textContent = formatCount(count);
+    });
+    document.querySelectorAll<HTMLElement>('[data-count-status-for]').forEach((element) => {
+      if (element.dataset.countStatusFor === slug) {
+        element.textContent = '';
+        element.removeAttribute('data-state');
+      }
+    });
+    const total = document.querySelector<HTMLElement>('[data-total-join-count]');
+    if (total) total.textContent = formatCount(Array.from(counts.values()).reduce((sum, value) => sum + value, 0));
+    const totalStatus = document.querySelector<HTMLElement>('[data-total-join-status]');
+    if (totalStatus) totalStatus.textContent = '';
+  };
+
+  const reportCountError = (slug: string, message: string) => {
+    document.querySelectorAll<HTMLElement>('[data-count-status-for]').forEach((element) => {
+      if (element.dataset.countStatusFor === slug) {
+        element.textContent = message;
+        element.dataset.state = 'error';
+      }
+    });
+    const totalStatus = document.querySelector<HTMLElement>('[data-total-join-status]');
+    if (totalStatus) {
+      totalStatus.textContent = message;
+      totalStatus.dataset.state = 'error';
+    }
+  };
+
+  const loadCounts = async () => {
+    const apiUrl = dialogs[0]?.dataset.api?.replace(/\/+$/, '');
+    if (!apiUrl) return;
+    try {
+      const response = await fetch(`${apiUrl}/acts/`, { headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error('Счётчик временно недоступен.');
+      const acts: unknown = await response.json();
+      if (!Array.isArray(acts)) throw new Error('Счётчик временно недоступен.');
+
+      const received = new Map<string, number>();
+      for (const act of acts) {
+        if (
+          act && typeof act === 'object' &&
+          'slug' in act && typeof act.slug === 'string' &&
+          'join_count' in act && typeof act.join_count === 'number' &&
+          Number.isSafeInteger(act.join_count) && act.join_count >= 0
+        ) {
+          received.set(act.slug, act.join_count);
+        }
+      }
+
+      for (const [slug, count] of received) updateCount(slug, count);
+      for (const dialog of dialogs) {
+        const slug = dialog.dataset.slug;
+        if (slug && !received.has(slug)) reportCountError(slug, 'Для этого акта счётчик недоступен.');
+      }
+    } catch {
+      for (const dialog of dialogs) {
+        if (dialog.dataset.slug) reportCountError(dialog.dataset.slug, 'Не удалось обновить счётчик.');
+      }
+    }
+  };
+
+  const countsLoaded = loadCounts();
+
+  dialogs.forEach((dlg) => {
     document.querySelectorAll<HTMLElement>('[data-open-dialog]').forEach((button) => {
       if (button.dataset.openDialog === dlg.dataset.slug) {
         button.addEventListener('click', () => dlg.showModal());
@@ -66,22 +142,31 @@ const { slug, letterHref, apiUrl = import.meta.env.PUBLIC_API_URL ?? '' } = Astr
     dlg.addEventListener('click', (event) => {
       if (event.target === dlg) dlg.close();
     });
-    dlg.querySelector('[data-join]')?.addEventListener('click', async () => {
+    dlg.querySelector<HTMLButtonElement>('[data-join]')?.addEventListener('click', async (event) => {
+      const button = event.currentTarget as HTMLButtonElement;
       const error = dlg.querySelector<HTMLElement>('[data-error]')!;
       error.hidden = true;
+      button.disabled = true;
       try {
-        const response = await fetch(`${dlg.dataset.api}/acts/${dlg.dataset.slug}/join/`, { method: 'POST' });
+        await countsLoaded;
+        const apiUrl = dlg.dataset.api?.replace(/\/+$/, '');
+        const slug = dlg.dataset.slug;
+        if (!apiUrl || !slug) throw new Error('Сервис присоединения временно недоступен.');
+        const response = await fetch(`${apiUrl}/acts/${slug}/join/`, { method: 'POST' });
         if (response.status === 429) throw new Error('Слишком много попыток с вашего адреса, попробуйте позже.');
         if (!response.ok) throw new Error('Не получилось присоединиться. Составьте письмо или попробуйте позже.');
-        const { join_count } = await response.json();
-        document.querySelectorAll<HTMLElement>('[data-join-count]').forEach((element) => {
-          if (element.dataset.joinCount === dlg.dataset.slug) element.textContent = String(join_count);
-        });
+        const result: unknown = await response.json();
+        if (
+          !result || typeof result !== 'object' || !('join_count' in result) ||
+          typeof result.join_count !== 'number' || !Number.isSafeInteger(result.join_count) || result.join_count < 0
+        ) throw new Error('Сервис вернул некорректное значение счётчика. Попробуйте позже.');
+        updateCount(slug, result.join_count);
         dlg.querySelector<HTMLElement>('[data-step=choose]')!.hidden = true;
         dlg.querySelector<HTMLElement>('[data-step=joined]')!.hidden = false;
       } catch (reason) {
         error.textContent = reason instanceof Error ? reason.message : 'Не получилось присоединиться. Попробуйте позже.';
         error.hidden = false;
+        button.disabled = false;
       }
     });
   });

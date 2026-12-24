@@ -1,12 +1,12 @@
 ---
-interface Props { step?: number; }
-const { step = 2 } = Astro.props;
+interface Props { step?: number | null; }
+const { step } = Astro.props;
 const stages = ['Внесён', '1-е чтение', 'Поправки', '2-е и 3-е чтения', 'Совет Федерации и подпись', 'Вступление в силу'];
 ---
 <ol class="tl">
   {stages.map((name, i) => (
-    <li class:list={{ done: i < step, now: i === step }} aria-current={i === step ? 'step' : undefined}>
-      <b>{name}</b>{i === step && <span>сейчас</span>}
+    <li class:list={{ done: step != null && i < step, now: step === i }} aria-current={step === i ? 'step' : undefined}>
+      <b>{name}</b>{step === i && <span>сейчас</span>}
     </li>
   ))}
 </ol>

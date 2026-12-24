@@ -1,29 +1,74 @@
 ---
-const links = [['/', 'Акты'], ['/about', 'Как это работает'], ['/disclaimer', 'Дисклеймер']];
+const currentPath = Astro.url.pathname;
+const links = [
+  ['/', 'Акты'],
+  ['/registry', 'Реестр ведомств'],
+  ['/about', 'Как это работает'],
+  ['/about#store', 'Что мы храним'],
+  ['/disclaimer', 'Дисклеймер'],
+];
 ---
-<header class="container top">
-  <a class="logo" href="/"><b>Возражаю</b><i>легальная кнопка несогласия</i></a>
-  <button class="burger" aria-label="Меню" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
-  <nav id="nav" aria-label="Основное меню">{links.map(([href, label]) => <a href={href}>{label}</a>)}</nav>
+<header class="container top site-header" id="top">
+  <a class="logo" href="/" aria-label="Возражаю — главная страница"><b>Возражаю</b><i>легальная кнопка несогласия</i></a>
+  <button class="menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="primary-nav">
+    <span></span><span></span><span></span>
+  </button>
+  <nav class="primary-nav" id="primary-nav" aria-label="Основное меню">
+    {links.map(([href, label]) => (
+      <a href={href} aria-current={href === currentPath ? 'page' : undefined}>{label}</a>
+    ))}
+  </nav>
 </header>
 <style>
-  .top { position: relative; display: flex; align-items: center; justify-content: space-between; padding-block: 16px 24px; }
-  .logo { text-decoration: none; line-height: 1.2; } .logo b { display: block; font-size: 20px; font-weight: 500; letter-spacing: -.02em; color: var(--accent-text); } .logo i { font-style: normal; font-size: 10px; color: #aaa; }
-  nav { display: flex; gap: 32px; font-size: 14px; } nav a { color: var(--muted); text-decoration: none; } nav a:hover, nav a[aria-current='page'] { color: var(--ink); }
-  .burger { display: none; width: 44px; height: 44px; border-radius: 50%; background: var(--soft); }
-  .burger span { display: block; width: 18px; height: 2px; background: var(--accent-text); margin: 4px auto; }
-  @media (max-width: 700px) {
-    .top { padding-block: 14px 20px; }
-    .burger { display: block; }
-    nav { display: none; position: absolute; top: 64px; left: 16px; right: 16px; z-index: 5; flex-direction: column; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px; box-shadow: 0 16px 40px rgba(20, 32, 70, .12); }
-    nav a { padding: 14px 16px; font-size: 16px; } .open nav { display: flex; }
+  .top { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 32px; padding-block: 16px 24px; }
+  .logo { flex: 0 0 auto; text-decoration: none; line-height: 1.2; }
+  .logo b { display: block; color: var(--accent-text); font-size: 20px; font-weight: 500; letter-spacing: -.02em; }
+  .logo i { color: #999; font-size: 10px; font-style: normal; }
+  .primary-nav { display: flex; align-items: center; justify-content: flex-end; gap: clamp(14px, 2.2vw, 30px); }
+  .primary-nav a { color: var(--muted); font-size: 13px; text-decoration: none; white-space: nowrap; }
+  .primary-nav a:hover, .primary-nav a[aria-current='page'] { color: var(--accent); }
+  .menu-toggle { display: none; width: 44px; height: 44px; padding: 10px; border-radius: 50%; background: var(--soft); }
+  .menu-toggle span { display: block; width: 18px; height: 2px; margin: 4px auto; border-radius: 2px; background: var(--accent-text); transition: transform .18s, opacity .18s; }
+  .site-header.open .menu-toggle span:first-child { transform: translateY(6px) rotate(45deg); }
+  .site-header.open .menu-toggle span:nth-child(2) { opacity: 0; }
+  .site-header.open .menu-toggle span:last-child { transform: translateY(-6px) rotate(-45deg); }
+  @media (max-width: 840px) {
+    .top { padding-block: 12px 20px; }
+    .menu-toggle { display: block; }
+    .primary-nav { display: none; position: absolute; z-index: 10; top: calc(100% - 8px); left: 20px; right: 20px; flex-direction: column; align-items: stretch; gap: 0; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: 0 16px 40px rgba(20, 32, 70, .14); }
+    .site-header.open .primary-nav { display: flex; }
+    .primary-nav a { padding: 13px 14px; border-radius: 8px; font-size: 15px; }
+    .primary-nav a:hover, .primary-nav a[aria-current='page'] { background: var(--soft); }
   }
+  @media (prefers-reduced-motion: reduce) { .menu-toggle span { transition: none; } }
 </style>
 <script>
-  const header = document.querySelector('header.top');
-  const burger = header?.querySelector('.burger');
-  burger?.addEventListener('click', () => {
-    const open = header!.classList.toggle('open');
-    burger.setAttribute('aria-expanded', String(open));
+  const header = document.querySelector<HTMLElement>('.site-header');
+  const toggle = header?.querySelector<HTMLButtonElement>('.menu-toggle');
+  const navigation = header?.querySelector<HTMLElement>('.primary-nav');
+  const setMenuOpen = (open: boolean) => {
+    if (!header || !toggle) return;
+    header.classList.toggle('open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Закрыть меню' : 'Открыть меню');
+  };
+
+  toggle?.addEventListener('click', () => {
+    setMenuOpen(toggle.getAttribute('aria-expanded') !== 'true');
   });
+  navigation?.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => setMenuOpen(false));
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && header?.classList.contains('open')) {
+      setMenuOpen(false);
+      toggle?.focus();
+    }
+  });
+  document.addEventListener('click', (event) => {
+    if (header?.classList.contains('open') && event.target instanceof Node && !header.contains(event.target)) {
+      setMenuOpen(false);
+    }
+  });
+  window.matchMedia('(min-width: 841px)').addEventListener('change', () => setMenuOpen(false));
 </script>
