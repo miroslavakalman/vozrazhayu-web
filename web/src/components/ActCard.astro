@@ -1,0 +1,103 @@
+---
+interface ActCardData {
+  slug: string;
+  title: string;
+  kind: 'discussed' | 'enacted';
+  number: string;
+  topic: string;
+  stage_label: string;
+  effective_date: string | null;
+  lead: string;
+  join_count: number;
+}
+
+interface Props {
+  act: ActCardData;
+  single?: boolean;
+  extra?: boolean;
+}
+
+const { act, single = false, extra = false } = Astro.props;
+const formattedEffectiveDate = act.effective_date
+  ? new Intl.DateTimeFormat('ru-RU', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(`${act.effective_date}T00:00:00Z`))
+  : '';
+---
+<article class:list={['act-card', { 'act-card--single': single }]} data-extra-act={extra ? '' : undefined} hidden={extra || undefined}>
+  <div class="act-card__head">
+    <div class="act-card__tags">
+      {!single && act.topic && <span class="act-card__topic">{act.topic}</span>}
+      {(single || !act.topic) && act.number && <span class="act-card__number">{act.number}</span>}
+      {act.stage_label && <span class="act-card__stage">{act.stage_label}</span>}
+    </div>
+    <span class="act-card__icon" aria-hidden="true">
+      {act.kind === 'discussed' ? (
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      )}
+    </span>
+  </div>
+
+  <h3>{act.title}</h3>
+  <p class="act-card__lead">{act.lead}</p>
+  {formattedEffectiveDate && <p class="act-card__date">Действует с {formattedEffectiveDate}</p>}
+  <a class="act-card__more" href={`/acts/${act.slug}`}>Читать подробнее <span aria-hidden="true">→</span></a>
+
+  {act.kind === 'discussed' && (
+    <div class="act-card__footer">
+      <div class="act-card__actions">
+        <button class="btn" data-open-dialog={act.slug}>Возражаю</button>
+        <a class="btn btn--ghost" href={`/acts/${act.slug}/letter`}>Написать возражение</a>
+      </div>
+      <span class="act-card__count">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M16 11a3 3 0 1 0-2.8-4M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-3.3 0-6 1.7-6 3.8V19h12v-2.2C14 14.7 11.3 13 8 13Zm8 0c-.4 0-.8 0-1.2.1 1.3.8 2.2 2 2.2 3.7V19h5v-2.2c0-2.1-2.7-3.8-6-3.8Z" />
+        </svg>
+        <span data-join-count={act.slug}>{act.join_count}</span>
+        <span class="sr-only">присоединений</span>
+        <span class="count-status" data-count-status-for={act.slug} role="status" aria-live="polite"></span>
+      </span>
+    </div>
+  )}
+</article>
+<style>
+  .act-card { display: flex; min-width: 0; flex-direction: column; align-items: stretch; padding: 22px 28px 18px; border-radius: 24px; background: #f7f7f8; }
+  .act-card[hidden] { display: none; }
+  .act-card--single { width: min(100%, 920px); margin: 0 auto; padding: 40px 56px; }
+  .act-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .act-card__tags { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .act-card__topic, .act-card__number, .act-card__stage { display: inline-block; max-width: 100%; border-radius: var(--r-pill); background: #e3eaff; padding: 6px 14px; color: var(--accent-text); font-size: 13px; line-height: 1.35; }
+  .act-card__topic { font-size: 12px; }
+  .act-card__stage { white-space: normal; }
+  .act-card__icon { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; border-radius: 10px; background: #c7d7ff; color: var(--accent); }
+  .act-card__icon svg { width: 22px; height: 22px; }
+  .act-card h3 { margin: 14px 0 8px; color: var(--ink); font-size: 22px; font-weight: 500; line-height: 1.2; }
+  .act-card__lead { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .act-card__date { margin: 12px 0 0; color: var(--muted); font-size: 11px; }
+  .act-card__more { align-self: flex-start; margin-top: 12px; color: var(--ink); font-size: 14px; text-decoration: none; }
+  .act-card__more:hover { color: var(--accent); }
+  .act-card__footer { display: flex; align-items: center; gap: 12px; margin-top: auto; border-top: 1px solid var(--line); padding-top: 14px; }
+  .act-card__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .act-card__actions .btn { padding: 9px 20px; font-size: 14px; }
+  .act-card__count { display: flex; align-items: center; gap: 5px; margin-left: auto; color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .act-card__count svg { width: 18px; height: 18px; fill: currentColor; }
+  .count-status { color: var(--warn); font-size: 11px; }
+  .count-status:empty { display: none; }
+  .count-status[data-state='error'] { display: inline; }
+  .act-card--single .act-card__footer { align-items: flex-start; flex-direction: column; margin-top: 14px; border-top: 0; padding-top: 0; }
+  .act-card--single .act-card__count { margin-left: 0; font-size: 14px; }
+  @media (max-width: 600px) {
+    .act-card, .act-card--single { padding: 22px 20px; }
+    .act-card__footer { align-items: flex-start; flex-direction: column; }
+    .act-card__count { margin-left: 0; }
+  }
+</style>

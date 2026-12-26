@@ -16,18 +16,25 @@ const { act } = Astro.props;
 const discussed = act.kind === 'discussed';
 const letterHref = `/acts/${act.slug}/letter`;
 const unknowns = act.unknowns.trim();
+const officialBillLinks = act.sources.flatMap((source) => {
+  const number = source.url.match(/^https:\/\/sozd\.duma\.gov\.ru\/bill\/([\d-]+)\/?$/)?.[1];
+  return number ? [{ number, url: source.url }] : [];
+});
 ---
 <BaseLayout title={act.title} description={act.lead}>
   <div class="container">
     <nav class="crumbs" aria-label="Навигация"><a href="/">Главная</a> / <a href="/acts/">Акты</a> / {act.title}</nav>
     <h1 class="act-title">{act.title}</h1>
-    <div class="act-meta">
-      {act.number && <span class="chip">{act.number}</span>}
-      {act.stage_label && <span class="chip chip--plain">{act.stage_label}</span>}
-    </div>
+    <nav class="act-navigation" aria-label="Материалы по акту">
+      <a class="act-pill act-pill--active" href="#explanation" aria-current="page">Разъяснение</a>
+      {officialBillLinks.map(({ number, url }) => (
+        <a class="act-pill" href={url} target="_blank" rel="noopener noreferrer">Законопроект №{number}</a>
+      ))}
+      <a class="act-pill" href={`/acts/${act.slug}/similar/`}>Похожее</a>
+    </nav>
     <p class="lead">{act.lead}</p>
 
-    <section class="section"><p class="kicker">Кратко о главном</p>
+    <section class="section" id="explanation"><p class="kicker">Кратко о главном</p>
       <div class="grid grid--3">
         <div class="card"><h3>Что вводится</h3><p>{act.tldr.what}</p></div>
         <div class="card"><h3>Кого касается</h3><p>{act.tldr.who}</p></div>
@@ -78,7 +85,10 @@ const unknowns = act.unknowns.trim();
 <style>
   .crumbs { font-size: 12px; color: var(--muted); margin: 8px 0 20px; } .crumbs a { text-decoration: none; }
   .act-title { color: var(--accent); max-width: 24ch; margin-top: 8px; }
-  .act-meta { display: flex; flex-wrap: wrap; align-items: flex-start; margin: 0 0 12px; }
+  .act-navigation { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+  .act-pill { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 8px 22px; border-radius: var(--r-pill); background: #e3eaff; color: var(--accent-text); font-size: 13px; line-height: 1.25; text-decoration: none; white-space: nowrap; }
+  .act-pill:hover { background: #d8e2ff; }
+  .act-pill--active, .act-pill--active:hover { background: var(--accent); color: #fff; }
   .big { font-size: clamp(28px, 4vw, 44px) !important; font-weight: 600; letter-spacing: -.03em; } .on-accent { color: #d6e0ff; }
   .unknown { border: 1.5px dashed var(--muted); border-radius: var(--r-lg); padding: var(--s-5) var(--s-6); }
   .what { background: var(--soft); border: 0; } .what p { color: var(--muted); max-width: 62ch; margin: 0 0 var(--s-4); }
@@ -90,4 +100,8 @@ const unknowns = act.unknowns.trim();
   .count-status { display: block; margin-top: 6px; color: #e4eaff; font-size: 12px; }
   .count-status:empty { display: none; }
   .count-status[data-state='error'] { display: block; }
+  @media (max-width: 640px) {
+    .act-navigation { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+    .act-pill { flex: 0 0 auto; }
+  }
 </style>

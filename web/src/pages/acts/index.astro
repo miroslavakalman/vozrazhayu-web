@@ -2,14 +2,13 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ObjectDialog from '../../components/ObjectDialog.astro';
+import ActCard from '../../components/ActCard.astro';
 
 const acts = (await getCollection('acts')).map((entry) => entry.data);
 const discussed = acts.filter((act) => act.kind === 'discussed');
 const enacted = acts.filter((act) => act.kind === 'enacted');
-const [featured, ...restDiscussed] = discussed;
-const remaining = [...restDiscussed, ...enacted];
+const publishedActs = [...discussed, ...enacted];
 const joinCount = acts.reduce((sum, act) => sum + act.join_count, 0);
-const featuredStep = featured?.stage_step;
 ---
 <BaseLayout title="Каталог актов">
   <div class="container">
@@ -35,68 +34,19 @@ const featuredStep = featured?.stage_step;
     </section>
 
     <section class="section" id="acts">
-      <p class="kicker">Актуальные законопроекты</p>
-      <h2>Обсуждается сейчас</h2>
-      {featured ? (
-        <article class="featured">
-          <div class="featured-copy">
-            {featured.number && <span class="chip">{featured.number}</span>}
-            <h3>{featured.title}</h3>
-            <p>{featured.lead}</p>
-            <div class="mini-stages" aria-label={featured.stage_label ? `Текущий этап: ${featured.stage_label}` : 'Этап не указан'}>
-              {Array.from({ length: 6 }, (_, index) => (
-                <span class:list={{ done: featuredStep !== null && featuredStep !== undefined && index < featuredStep, current: featuredStep === index }}></span>
-              ))}
-            </div>
-            {featured.stage_label && <p class="stage-label">{featured.stage_label}</p>}
-          </div>
-          <div class="featured-action">
-            <button class="btn btn--white" data-open-dialog={featured.slug}>Возражаю <span aria-hidden="true">→</span></button>
-            <a href={`/acts/${featured.slug}`}>Сначала прочитать разбор</a>
-            <span class="note">Присоединений: <b data-join-count={featured.slug}>{featured.join_count}</b>
-              <span class="count-status" data-count-status-for={featured.slug} role="status" aria-live="polite"></span>
-            </span>
-          </div>
-        </article>
+      <h2>Актуальные НПА</h2>
+      {publishedActs.length > 0 ? (
+        <div class:list={{ 'act-grid': true, 'act-grid--single': publishedActs.length === 1 }}>
+          {publishedActs.map((act, index) => (
+            <ActCard act={act} single={publishedActs.length === 1} extra={index >= 4} />
+          ))}
+        </div>
       ) : (
-        <p class="empty">Сейчас нет опубликованных карточек для обсуждения.</p>
+        <p class="empty">Опубликованных карточек пока нет.</p>
       )}
     </section>
 
-    {remaining.length > 0 && (
-      <section class="section enacted" id="enacted">
-        <p class="kicker">Другие карточки</p>
-        <h2>Другие опубликованные акты</h2>
-        <div class="grid grid--2 act-grid">
-          {remaining.map((act, index) => (
-            <article class="card act-card" data-extra-act={index >= 4 ? '' : undefined} hidden={index >= 4 ? true : undefined}>
-              <div class="chips">
-                {act.number && <span class="chip">{act.number}</span>}
-                <span class:list={{ chip: true, 'chip--plain': act.kind === 'enacted' }}>
-                  {act.kind === 'discussed' ? 'Обсуждается' : 'Уже принято'}
-                </span>
-                {act.stage_label && <span class="chip chip--plain">{act.stage_label}</span>}
-              </div>
-              <h3>{act.title}</h3>
-              <p>{act.lead}</p>
-              <a class="more" href={`/acts/${act.slug}`}>Читать подробнее <span aria-hidden="true">→</span></a>
-              {act.kind === 'discussed' && (
-                <>
-                  <div class="card-actions">
-                    <button class="btn" data-open-dialog={act.slug}>Возражаю</button>
-                    <a class="btn btn--ghost" href={`/acts/${act.slug}/letter`}>Написать возражение</a>
-                  </div>
-                  <span class="note">Присоединений: <b data-join-count={act.slug}>{act.join_count}</b>
-                    <span class="count-status" data-count-status-for={act.slug} role="status" aria-live="polite"></span>
-                  </span>
-                </>
-              )}
-            </article>
-          ))}
-        </div>
-        {remaining.length > 4 && <button class="btn btn--ghost show-more" type="button" data-show-more>Увидеть больше</button>}
-      </section>
-    )}
+    {publishedActs.length > 4 && <button class="btn btn--ghost show-more" type="button" data-show-more>Увидеть больше</button>}
 
     {discussed.map((act) => <ObjectDialog slug={act.slug} letterHref={`/acts/${act.slug}/letter`} />)}
   </div>
@@ -111,41 +61,14 @@ const featuredStep = featured?.stage_step;
   .hero-art { display: flex; justify-content: center; }
   .hero-art img { display: block; width: min(100%, 280px); height: auto; }
   .empty { margin: 0; padding: 30px 24px; border-radius: var(--r-lg); background: var(--soft); color: var(--muted); }
-  .featured { display: grid; grid-template-columns: minmax(0, 1fr) 210px; align-items: center; gap: 32px; padding: clamp(24px, 4vw, 40px); border-radius: var(--r-lg); background: var(--accent); color: #fff; }
-  .featured .chip { background: rgba(255,255,255,.16); color: #fff; }
-  .featured h3 { max-width: 24ch; margin: 8px 0 12px; font-size: clamp(24px, 3vw, 32px); line-height: 1.18; font-weight: 400; }
-  .featured p { margin: 0; color: #e4eaff; font-size: 14px; }
-  .featured-action { display: grid; justify-items: center; gap: 12px; }
-  .featured-action a { color: #fff; font-size: 12px; }
-  .featured-action .note { color: #e4eaff; margin: 0; text-align: center; }
-  .featured-action .count-status { display: block; }
-  .mini-stages { display: flex; gap: 28px; margin-top: 24px; }
-  .mini-stages span { width: 10px; height: 10px; border: 1px solid rgba(255,255,255,.7); border-radius: 50%; }
-  .mini-stages .done, .mini-stages .current { background: #fff; }
-  .mini-stages .current { box-shadow: 0 0 0 4px rgba(255,255,255,.2); }
-  .featured .stage-label { margin-top: 6px; font-size: 11px; }
-  .act-grid { margin-top: 18px; }
-  .act-card { display: flex; flex-direction: column; align-items: flex-start; min-height: 250px; background: #f7f7f8; border-radius: 22px; }
-  .act-card[hidden] { display: none; }
-  .chips { min-height: 25px; }
-  .act-card h3 { color: var(--ink); font-size: 20px; font-weight: 500; line-height: 1.25; }
-  .act-card > p { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
-  .act-card .more { margin-top: auto; color: var(--ink); font-size: 13px; text-decoration: none; }
-  .card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-  .card-actions .btn { font-size: 13px; padding: 9px 16px; }
-  .act-card .note { display: flex; align-items: baseline; gap: 4px; }
-  .count-status { color: var(--warn); font-size: 11px; }
-  .count-status:empty { display: none; }
-  .count-status[data-state='error'] { display: inline; }
+  .act-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+  .act-grid--single { grid-template-columns: minmax(0, 1fr); }
   .show-more { display: flex; margin: 24px auto 0; }
   @media (max-width: 760px) {
     .hero { grid-template-columns: 1fr; gap: 12px; padding: 24px 0 56px; }
     .hero-art { display: none; }
     .proof { gap: 10px 18px; }
-    .featured { grid-template-columns: 1fr; }
-    .featured-action { justify-items: start; }
-    .featured-action .note { text-align: left; }
-    .mini-stages { justify-content: space-between; max-width: 320px; }
+    .act-grid { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
 <script>

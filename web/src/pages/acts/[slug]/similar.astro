@@ -1,0 +1,55 @@
+---
+import { getCollection } from 'astro:content';
+import ActCard from '../../../components/ActCard.astro';
+import ObjectDialog from '../../../components/ObjectDialog.astro';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const acts = await getCollection('acts');
+  return acts.map((entry) => ({ params: { slug: entry.data.slug }, props: { act: entry.data } }));
+}
+
+const { act } = Astro.props;
+const similarActs = act.similar_acts;
+---
+<BaseLayout title={`Похожие НПА — ${act.title}`}>
+  <div class="container">
+    <nav class="crumbs" aria-label="Навигация">
+      <a href="/">Главная</a> / <a href="/acts/">Актуальные НПА</a> /
+      <a href={`/acts/${act.slug}`}>{act.title}</a> / Похожее
+    </nav>
+    <h1>Похожие НПА</h1>
+    <p class="lead">Акты, которые редакция связала по теме с материалом «{act.title}».</p>
+    {similarActs.length > 0 ? (
+      <div class:list={{ 'similar-grid': true, 'similar-grid--single': similarActs.length === 1 }}>
+        {similarActs.map((similar, index) => (
+          <ActCard act={similar} single={similarActs.length === 1} extra={index >= 4} />
+        ))}
+      </div>
+    ) : (
+      <p class="empty">Пока нет опубликованных актов, связанных с этой темой.</p>
+    )}
+    {similarActs.length > 4 && <button class="btn btn--ghost show-more" type="button" data-show-more>Увидеть больше</button>}
+  </div>
+  {similarActs.filter((similar) => similar.kind === 'discussed').map((similar) => (
+    <ObjectDialog slug={similar.slug} letterHref={`/acts/${similar.slug}/letter`} />
+  ))}
+</BaseLayout>
+<style>
+  .crumbs { margin: 8px 0 20px; color: var(--muted); font-size: 12px; }
+  .crumbs a { text-decoration: none; }
+  h1 { color: var(--accent); }
+  .similar-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 28px 0; }
+  .similar-grid--single { grid-template-columns: minmax(0, 1fr); }
+  .empty { margin: 0 0 48px; padding: 28px; border-radius: var(--r-lg); background: var(--soft); color: var(--muted); }
+  .show-more { display: flex; margin: 0 auto 48px; }
+  @media (max-width: 760px) {
+    .similar-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+<script>
+  document.querySelector<HTMLButtonElement>('[data-show-more]')?.addEventListener('click', (event) => {
+    document.querySelectorAll<HTMLElement>('[data-extra-act]').forEach((act) => { act.hidden = false; });
+    (event.currentTarget as HTMLButtonElement).hidden = true;
+  });
+</script>
