@@ -5,7 +5,6 @@ interface ActCardData {
   kind: 'discussed' | 'enacted';
   number: string;
   topic: string;
-  stage_label: string;
   effective_date: string | null;
   lead: string;
   join_count: number;
@@ -32,7 +31,6 @@ const formattedEffectiveDate = act.effective_date
     <div class="act-card__tags">
       {!single && act.topic && <span class="act-card__topic">{act.topic}</span>}
       {(single || !act.topic) && act.number && <span class="act-card__number">{act.number}</span>}
-      {act.stage_label && <span class="act-card__stage">{act.stage_label}</span>}
     </div>
     <span class="act-card__icon" aria-hidden="true">
       {act.kind === 'discussed' ? (
@@ -75,9 +73,8 @@ const formattedEffectiveDate = act.effective_date
   .act-card--single { width: min(100%, 920px); margin: 0 auto; padding: 40px 56px; }
   .act-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
   .act-card__tags { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 6px; }
-  .act-card__topic, .act-card__number, .act-card__stage { display: inline-block; max-width: 100%; border-radius: var(--r-pill); background: #e3eaff; padding: 6px 14px; color: var(--accent-text); font-size: 13px; line-height: 1.35; }
+  .act-card__topic, .act-card__number { display: inline-block; max-width: 100%; border-radius: var(--r-pill); background: #e3eaff; padding: 6px 14px; color: var(--accent-text); font-size: 13px; line-height: 1.35; }
   .act-card__topic { font-size: 12px; }
-  .act-card__stage { white-space: normal; }
   .act-card__icon { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; border-radius: 10px; background: #c7d7ff; color: var(--accent); }
   .act-card__icon svg { width: 22px; height: 22px; }
   .act-card h3 { margin: 14px 0 8px; color: var(--ink); font-size: 22px; font-weight: 500; line-height: 1.2; }
