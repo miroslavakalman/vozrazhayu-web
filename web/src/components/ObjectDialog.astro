@@ -30,6 +30,7 @@ const { slug, letterHref, apiUrl = import.meta.env.PUBLIC_API_URL ?? '' } = Astr
     <p>Спасибо, ваш голос учтён. Чтобы обратиться к адресату, составьте письмо и отправьте его сами.</p>
     <a class="btn" href={letterHref}>Составить письмо</a>
   </div>
+  <p class="note storage-notice" data-storage-notice role="status" hidden></p>
   <p class="note err" data-error role="alert" hidden></p>
 </dialog>
 <style>
@@ -59,7 +60,35 @@ const { slug, letterHref, apiUrl = import.meta.env.PUBLIC_API_URL ?? '' } = Astr
 <script>
   const dialogs = Array.from(document.querySelectorAll<HTMLDialogElement>('dialog[data-slug]'));
   const counts = new Map<string, number>();
+  const joinStates = new Map<string, 'pending' | 'joined'>();
+  const joinedStoragePrefix = 'vozrazhayu:joined:';
+  let localStorageAvailable = true;
   const formatCount = (count: number) => new Intl.NumberFormat('ru-RU').format(count);
+  const updateStorageNotice = (dialog: HTMLDialogElement) => {
+    const notice = dialog.querySelector<HTMLElement>('[data-storage-notice]');
+    if (!notice) return;
+    notice.hidden = localStorageAvailable;
+    if (!localStorageAvailable) {
+      notice.textContent = 'Браузер не позволяет сохранить отметку на этом устройстве. После обновления страницы присоединение может быть отправлено повторно.';
+    }
+  };
+  const showJoined = (dialog: HTMLDialogElement) => {
+    dialog.querySelector<HTMLElement>('[data-step=choose]')!.hidden = true;
+    dialog.querySelector<HTMLElement>('[data-step=joined]')!.hidden = false;
+    updateStorageNotice(dialog);
+  };
+
+  dialogs.forEach((dialog) => {
+    const slug = dialog.dataset.slug;
+    if (!slug) return;
+    try {
+      if (localStorage.getItem(`${joinedStoragePrefix}${slug}`) === '1') {
+        joinStates.set(slug, 'joined');
+      }
+    } catch {
+      localStorageAvailable = false;
+    }
+  });
 
   document.querySelectorAll<HTMLElement>('[data-join-count]').forEach((element) => {
     const slug = element.dataset.joinCount;
@@ -133,10 +162,25 @@ const { slug, letterHref, apiUrl = import.meta.env.PUBLIC_API_URL ?? '' } = Astr
 
   const countsLoaded = loadCounts();
 
+  window.addEventListener('storage', (event) => {
+    if (!event.key?.startsWith(joinedStoragePrefix) || event.newValue !== '1') return;
+    const slug = event.key.slice(joinedStoragePrefix.length);
+    joinStates.set(slug, 'joined');
+    dialogs.forEach((dialog) => {
+      if (dialog.dataset.slug === slug && dialog.open) showJoined(dialog);
+    });
+    void loadCounts();
+  });
+
   dialogs.forEach((dlg) => {
     document.querySelectorAll<HTMLElement>('[data-open-dialog]').forEach((button) => {
       if (button.dataset.openDialog === dlg.dataset.slug) {
-        button.addEventListener('click', () => dlg.showModal());
+        button.addEventListener('click', () => {
+          if (dlg.open) return;
+          dlg.showModal();
+          if (joinStates.get(dlg.dataset.slug ?? '') === 'joined') showJoined(dlg);
+          else updateStorageNotice(dlg);
+        });
       }
     });
     dlg.addEventListener('click', (event) => {
@@ -145,15 +189,25 @@ const { slug, letterHref, apiUrl = import.meta.env.PUBLIC_API_URL ?? '' } = Astr
     dlg.querySelector<HTMLButtonElement>('[data-join]')?.addEventListener('click', async (event) => {
       const button = event.currentTarget as HTMLButtonElement;
       const error = dlg.querySelector<HTMLElement>('[data-error]')!;
+      const slug = dlg.dataset.slug;
+      if (!slug) return;
+      const state = joinStates.get(slug);
+      if (state === 'pending') return;
+      if (state === 'joined') {
+        showJoined(dlg);
+        return;
+      }
+
+      joinStates.set(slug, 'pending');
       error.hidden = true;
       button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
       try {
         await countsLoaded;
         const apiUrl = dlg.dataset.api?.replace(/\/+$/, '');
-        const slug = dlg.dataset.slug;
-        if (!apiUrl || !slug) throw new Error('Сервис присоединения временно недоступен.');
+        if (!apiUrl) throw new Error('Сервис присоединения временно недоступен.');
         const response = await fetch(`${apiUrl}/acts/${slug}/join/`, { method: 'POST' });
-        if (response.status === 429) throw new Error('Слишком много попыток с вашего адреса, попробуйте позже.');
+        if (response.status === 429) throw new Error('Слишком много попыток, попробуйте позже.');
         if (!response.ok) throw new Error('Не получилось присоединиться. Составьте письмо или попробуйте позже.');
         const result: unknown = await response.json();
         if (
@@ -161,12 +215,20 @@ const { slug, letterHref, apiUrl = import.meta.env.PUBLIC_API_URL ?? '' } = Astr
           typeof result.join_count !== 'number' || !Number.isSafeInteger(result.join_count) || result.join_count < 0
         ) throw new Error('Сервис вернул некорректное значение счётчика. Попробуйте позже.');
         updateCount(slug, result.join_count);
-        dlg.querySelector<HTMLElement>('[data-step=choose]')!.hidden = true;
-        dlg.querySelector<HTMLElement>('[data-step=joined]')!.hidden = false;
+        joinStates.set(slug, 'joined');
+        try {
+          localStorage.setItem(`${joinedStoragePrefix}${slug}`, '1');
+        } catch {
+          localStorageAvailable = false;
+        }
+        showJoined(dlg);
       } catch (reason) {
+        joinStates.delete(slug);
         error.textContent = reason instanceof Error ? reason.message : 'Не получилось присоединиться. Попробуйте позже.';
         error.hidden = false;
         button.disabled = false;
+      } finally {
+        button.removeAttribute('aria-busy');
       }
     });
   });
